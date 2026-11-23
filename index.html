@@ -163,7 +163,9 @@ details.addbox .in{padding:0 14px 14px}
   <!-- ============ KHO ============ -->
   <section class="view" id="v-kho">
     <div class="grid" id="kpiKho"></div>
-    <div class="card"><h3>Tồn kho hiện tại <span class="r">Bấm + Nhập / − Xuất để thử</span></h3><div class="ox"><table class="tbl" id="tblKho"></table></div></div>
+    <div class="card"><h3>Tồn kho hiện tại <span class="r">Bấm + Nhập / − Xuất để thử</span></h3>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select id="fltNhom" onchange="renderAll()" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"><option value="">Tất cả nhóm hàng</option></select><span class="mut" style="align-self:center">Mã SP chuẩn: [Nhóm]–[Chất liệu]–[Quy cách] · VD: TN-PE-2030 = Túi Nilon – PE – 20×30</span></div>
+    <div class="ox"><table class="tbl" id="tblKho"></table></div></div>
     <div class="card"><h3>Phiếu nhập / xuất gần đây</h3><div class="ox"><table class="tbl" id="tblPhieu"></table></div></div>
   </section>
 
@@ -198,31 +200,48 @@ details.addbox .in{padding:0 14px 14px}
 <div class="toast" id="toast"></div>
 
 <script>
-const KEY='kbb_demo_v3';
+const KEY='kbb_demo_v4';
 const seed=()=>({
  sp:[
-  {ma:'TN20',ten:'Túi nilon PE 20×30 (kg)',gia:42000,ton:850,min:200,ban:1240},
-  {ma:'LY360',ten:'Ly nhựa PET 360ml (cây 50)',gia:28000,ton:420,min:300,ban:980},
-  {ma:'HN500',ten:'Hộp nhựa PP 500ml (lốc 50)',gia:55000,ton:180,min:150,ban:860},
-  {ma:'OH06',ten:'Ống hút trân châu phi 12 (bịch)',gia:15000,ton:960,min:200,ban:790},
-  {ma:'TZ01',ten:'Túi zipper 10×15 (túi 100)',gia:36000,ton:95,min:120,ban:640},
-  {ma:'MB01',ten:'Màng bọc thực phẩm 30cm (cuộn)',gia:24000,ton:310,min:100,ban:520},
-  {ma:'TR55',ten:'Túi rác đen 55×65 (kg)',gia:31000,ton:640,min:200,ban:470},
-  {ma:'DT01',ten:'Đũa tre dùng 1 lần (bao 100 đôi)',gia:18000,ton:78,min:100,ban:430},
-  {ma:'HX01',ten:'Hộp xốp đựng cơm (cây 50)',gia:26000,ton:520,min:200,ban:390},
-  {ma:'TGK1',ten:'Túi giấy kraft nâu (túi 50)',gia:33000,ton:260,min:100,ban:310},
-  {ma:'BT01',ten:'Bao tay nilon (hộp 100)',gia:12000,ton:430,min:150,ban:280},
-  {ma:'KG01',ten:'Khăn giấy vuông (gói)',gia:9000,ton:1150,min:300,ban:250}
+  {ma:'TN-PE-1520',ten:'Túi nilon PE 15×20',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:34000,gia:39000,ton:620,min:200,ban:890},
+  {ma:'TN-PE-2030',ten:'Túi nilon PE 20×30',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:42000,ton:850,min:200,ban:1240},
+  {ma:'TN-PE-2436',ten:'Túi nilon PE 24×36',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:42000,ton:480,min:200,ban:760},
+  {ma:'TN-PE-3050',ten:'Túi nilon PE 30×50',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:43000,ton:390,min:150,ban:540},
+  {ma:'TN-HD-2842',ten:'Túi HDPE đựng hàng 28×42',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:34000,ton:300,min:100,ban:410},
+  {ma:'TN-ZIP-1015',ten:'Túi zipper PE 10×15',nhom:'Túi nilon',dvt:'túi 100 cái',quy:'Túi 100 cái',gn:30000,gia:36000,ton:95,min:120,ban:640},
+  {ma:'TN-ZIP-1520',ten:'Túi zipper PE 15×20',nhom:'Túi nilon',dvt:'túi 100 cái',quy:'Túi 100 cái',gn:42000,gia:50000,ton:210,min:100,ban:380},
+  {ma:'TR-PE-5565',ten:'Túi rác đen PE 55×65',nhom:'Túi rác',dvt:'kg',quy:'Cuộn 1kg',gn:26000,gia:31000,ton:640,min:200,ban:470},
+  {ma:'TR-PE-6590',ten:'Túi rác đen PE 65×90',nhom:'Túi rác',dvt:'kg',quy:'Cuộn 1kg',gn:26000,gia:31000,ton:280,min:150,ban:290},
+  {ma:'LY-PET-360',ten:'Ly nhựa PET 360ml',nhom:'Ly nhựa',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:23000,gia:28000,ton:420,min:300,ban:980},
+  {ma:'LY-PET-500',ten:'Ly nhựa PET 500ml',nhom:'Ly nhựa',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:27000,gia:33000,ton:350,min:200,ban:720},
+  {ma:'LY-PP-700',ten:'Ly nhựa PP 700ml',nhom:'Ly nhựa',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:24000,gia:29000,ton:510,min:200,ban:660},
+  {ma:'NC-PET-95',ten:'Nắp ly PET phi 95',nhom:'Ly nhựa',dvt:'bịch 100 cái',quy:'Bịch 100 cái',gn:14000,gia:18000,ton:700,min:200,ban:590},
+  {ma:'HN-PP-500',ten:'Hộp nhựa PP chữ nhật 500ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:46000,gia:55000,ton:180,min:150,ban:860},
+  {ma:'HN-PP-750',ten:'Hộp nhựa PP chữ nhật 750ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:54000,gia:64000,ton:240,min:150,ban:520},
+  {ma:'HN-PP-1000',ten:'Hộp nhựa PP chữ nhật 1000ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:62000,gia:73000,ton:160,min:100,ban:430},
+  {ma:'HN-PP-T350',ten:'Hộp nhựa PP tròn 350ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:38000,gia:45000,ton:300,min:100,ban:360},
+  {ma:'HX-PS-1N',ten:'Hộp xốp đựng cơm 1 ngăn',nhom:'Hộp xốp & giấy',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:21000,gia:26000,ton:520,min:200,ban:390},
+  {ma:'HX-PS-2N',ten:'Hộp xốp đựng cơm 2 ngăn',nhom:'Hộp xốp & giấy',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:24000,gia:29000,ton:260,min:150,ban:240},
+  {ma:'HG-KF-500',ten:'Hộp giấy kraft 500ml',nhom:'Hộp xốp & giấy',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:68000,gia:79000,ton:90,min:100,ban:180},
+  {ma:'TG-KF-2030',ten:'Túi giấy kraft nâu 20×30',nhom:'Hộp xốp & giấy',dvt:'túi 50 cái',quy:'Túi 50 cái',gn:28000,gia:33000,ton:260,min:100,ban:310},
+  {ma:'OH-PE-06',ten:'Ống hút thẳng phi 6',nhom:'Ống hút & đũa muỗng',dvt:'bịch 500 cái',quy:'Bịch 500 cái',gn:12000,gia:15000,ton:960,min:200,ban:790},
+  {ma:'OH-PE-12',ten:'Ống hút trân châu phi 12',nhom:'Ống hút & đũa muỗng',dvt:'bịch 500 cái',quy:'Bịch 500 cái',gn:18000,gia:22000,ton:480,min:200,ban:450},
+  {ma:'DT-TR-100',ten:'Đũa tre dùng 1 lần',nhom:'Ống hút & đũa muỗng',dvt:'bao 100 đôi',quy:'Bao 100 đôi',gn:15000,gia:18000,ton:78,min:100,ban:430},
+  {ma:'MN-PP-01',ten:'Muỗng nhựa PP',nhom:'Ống hút & đũa muỗng',dvt:'bịch 100 cái',quy:'Bịch 100 cái',gn:13000,gia:16000,ton:540,min:200,ban:370},
+  {ma:'NI-PP-01',ten:'Nĩa nhựa PP',nhom:'Ống hút & đũa muỗng',dvt:'bịch 100 cái',quy:'Bịch 100 cái',gn:13000,gia:16000,ton:310,min:150,ban:210},
+  {ma:'MB-PVC-30',ten:'Màng bọc thực phẩm PVC 30cm',nhom:'Màng bọc & bao tay',dvt:'cuộn',quy:'Cuộn 30cm × 250m',gn:20000,gia:24000,ton:310,min:100,ban:520},
+  {ma:'BT-PE-100',ten:'Bao tay nilon PE',nhom:'Màng bọc & bao tay',dvt:'hộp 100 cái',quy:'Hộp 100 cái',gn:10000,gia:12000,ton:430,min:150,ban:280},
+  {ma:'KG-GI-01',ten:'Khăn giấy vuông',nhom:'Màng bọc & bao tay',dvt:'gói',quy:'Gói 100 tờ',gn:7000,gia:9000,ton:1150,min:300,ban:250}
  ],
  don:[
-  {ma:'DH-1008',kh:'Tạp hóa mẫu số 1',sp:'Túi nilon PE 20×30 (kg)',sl:120,tien:5040000,tt:'Đã giao',ngay:'23/11'},
-  {ma:'DH-1007',kh:'Quán ăn mẫu số 2',sp:'Hộp nhựa PP 500ml (lốc 50)',sl:80,tien:4400000,tt:'Đã giao',ngay:'23/11'},
-  {ma:'DH-1006',kh:'Trà sữa mẫu số 1',sp:'Ly nhựa PET 360ml (cây 50)',sl:150,tien:4200000,tt:'Đang giao',ngay:'22/11'},
-  {ma:'DH-1005',kh:'Tạp hóa mẫu số 1',sp:'Túi rác đen 55×65 (kg)',sl:60,tien:1860000,tt:'Đã giao',ngay:'22/11'},
-  {ma:'DH-1004',kh:'Quán ăn mẫu số 5',sp:'Đũa tre dùng 1 lần (bao 100 đôi)',sl:100,tien:1800000,tt:'Đã giao',ngay:'21/11'},
-  {ma:'DH-1003',kh:'Căng-tin mẫu số 1',sp:'Hộp xốp đựng cơm (cây 50)',sl:90,tien:2340000,tt:'Chờ xử lý',ngay:'21/11'},
-  {ma:'DH-1002',kh:'Trà sữa mẫu số 1',sp:'Ống hút trân châu phi 12 (bịch)',sl:70,tien:1050000,tt:'Đã giao',ngay:'20/11'},
-  {ma:'DH-1001',kh:'Siêu thị mini mẫu số 1',sp:'Màng bọc thực phẩm 30cm (cuộn)',sl:50,tien:1200000,tt:'Đã giao',ngay:'20/11'}
+  {ma:'DH-1008',kh:'Tạp hóa mẫu số 1',sp:'TN-PE-2030 · Túi nilon PE 20×30',sl:120,tien:5040000,tt:'Đã giao',ngay:'23/11'},
+  {ma:'DH-1007',kh:'Quán ăn mẫu số 2',sp:'HN-PP-500 · Hộp nhựa PP chữ nhật 500ml',sl:80,tien:4400000,tt:'Đã giao',ngay:'23/11'},
+  {ma:'DH-1006',kh:'Trà sữa mẫu số 1',sp:'LY-PET-360 · Ly nhựa PET 360ml',sl:150,tien:4200000,tt:'Đang giao',ngay:'22/11'},
+  {ma:'DH-1005',kh:'Tạp hóa mẫu số 1',sp:'TR-PE-5565 · Túi rác đen PE 55×65',sl:60,tien:1860000,tt:'Đã giao',ngay:'22/11'},
+  {ma:'DH-1004',kh:'Quán ăn mẫu số 5',sp:'DT-TR-100 · Đũa tre dùng 1 lần',sl:100,tien:1800000,tt:'Đã giao',ngay:'21/11'},
+  {ma:'DH-1003',kh:'Căng-tin mẫu số 1',sp:'HX-PS-1N · Hộp xốp đựng cơm 1 ngăn',sl:90,tien:2340000,tt:'Chờ xử lý',ngay:'21/11'},
+  {ma:'DH-1002',kh:'Trà sữa mẫu số 1',sp:'OH-PE-12 · Ống hút trân châu phi 12',sl:70,tien:1540000,tt:'Đã giao',ngay:'20/11'},
+  {ma:'DH-1001',kh:'Siêu thị mini mẫu số 1',sp:'MB-PVC-30 · Màng bọc thực phẩm PVC 30cm',sl:50,tien:1200000,tt:'Đã giao',ngay:'20/11'}
  ],
  dt7:[['T2',8.9],['T3',10.4],['T4',9.2],['T5',12.6],['T6',11.8],['T7',14.9],['CN',13.65]],
  thuchi:[
@@ -246,10 +265,10 @@ const seed=()=>({
   {ten:'NCC Giấy Mẫu C',tong:6800000,tra:6800000}
  ],
  phieu:[
-  {ma:'PN-231',loai:'Nhập',nd:'Túi nilon PE 20×30 +300 kg · NCC Mẫu A',ngay:'22/11'},
-  {ma:'PX-458',loai:'Xuất',nd:'Ly PET 360ml −150 cây · Đơn DH-1006',ngay:'22/11'},
-  {ma:'PN-230',loai:'Nhập',nd:'Hộp nhựa PP 500ml +200 lốc · NCC Mẫu B',ngay:'21/11'},
-  {ma:'PX-457',loai:'Xuất',nd:'Đũa tre −100 bao · Đơn DH-1004',ngay:'21/11'}
+  {ma:'PN-231',loai:'Nhập',nd:'TN-PE-2030 · Túi nilon PE 20×30 +300 kg · NCC Mẫu A',ngay:'22/11'},
+  {ma:'PX-458',loai:'Xuất',nd:'LY-PET-360 · Ly nhựa PET 360ml −150 cây · Đơn DH-1006',ngay:'22/11'},
+  {ma:'PN-230',loai:'Nhập',nd:'HN-PP-500 · Hộp nhựa PP 500ml +200 lốc · NCC Mẫu B',ngay:'21/11'},
+  {ma:'PX-457',loai:'Xuất',nd:'DT-TR-100 · Đũa tre −100 bao · Đơn DH-1004',ngay:'21/11'}
  ],
  nv:[
   {ten:'Nguyễn Văn Hùng',cv:'Quản kho',luong:9500000,cong:26,phep:0,tc:6,pc:800000,ung:0},
@@ -304,7 +323,7 @@ function renderAll(){
  document.getElementById('chart7').innerHTML=D.dt7.map(x=>'<div class="bar"><b>'+x[1].toLocaleString('vi-VN')+' tr</b><i style="height:'+Math.round(x[1]/mx*78)+'px"></i><span>'+x[0]+'</span></div>').join('');
  /* top sp */
  const top=[...D.sp].sort((a,b)=>b.ban-a.ban).slice(0,5),mxb=top[0].ban;
- document.getElementById('topsp').innerHTML=top.map(x=>'<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span>'+x.ten+'</span><b>'+x.ban.toLocaleString('vi-VN')+'</b></div><div class="prog" style="margin-top:4px"><i style="width:'+Math.round(x.ban/mxb*100)+'%"></i></div></div>').join('');
+ document.getElementById('topsp').innerHTML=top.map(x=>'<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span><b>'+x.ma+'</b> · '+x.ten+'</span><b>'+x.ban.toLocaleString('vi-VN')+'</b></div><div class="prog" style="margin-top:4px"><i style="width:'+Math.round(x.ban/mxb*100)+'%"></i></div></div>').join('');
  /* sắp hết */
  document.getElementById('sapHet').innerHTML=D.sp.filter(x=>x.ton<x.min).map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span>'+x.ten+'</span><span class="st st-r">Còn '+x.ton+'</span></div>').join('')||'<p class="mut">Không có mặt hàng nào sắp hết.</p>';
  /* trễ hạn */
@@ -316,7 +335,7 @@ function renderAll(){
   kpi('Đơn chờ xử lý',D.don.filter(d=>d.tt==='Chờ xử lý').length+' đơn','Cần giao trong hôm nay')+kpi('Khách còn nợ',fmtTr(noKH),'Xem tab Thu chi – Công nợ');
  document.getElementById('tblDon').innerHTML='<tr><th>Mã đơn</th><th>Khách hàng</th><th>Sản phẩm</th><th>SL</th><th>Thành tiền</th><th>Trạng thái</th></tr>'+
   D.don.map(d=>'<tr><td><b>'+d.ma+'</b><div class="mut">'+d.ngay+'</div></td><td>'+d.kh+'</td><td>'+d.sp+'</td><td>'+d.sl+'</td><td class="money">'+fmt(d.tien)+'</td><td><span class="st '+stDon(d.tt)+'">'+d.tt+'</span></td></tr>').join('');
- document.getElementById('od_sp').innerHTML=D.sp.map((x,i)=>'<option value="'+i+'">'+x.ten+' — '+fmt(x.gia)+'</option>').join('');
+ document.getElementById('od_sp').innerHTML=D.sp.map((x,i)=>'<option value="'+i+'">'+x.ma+' · '+x.ten+' ('+x.dvt+') — '+fmt(x.gia)+'</option>').join('');
  /* thu chi */
  const thu=D.thuchi.filter(x=>x.loai==='Thu').reduce((s,x)=>s+x.tien,0),chi=D.thuchi.filter(x=>x.loai==='Chi').reduce((s,x)=>s+x.tien,0);
  const noNCC=D.noNCC.reduce((s,x)=>s+x.tong-x.tra,0);
@@ -332,8 +351,12 @@ function renderAll(){
  document.getElementById('kpiKho').innerHTML=
   kpi('Tổng mặt hàng',D.sp.length+' mặt hàng','Bao bì dùng 1 lần')+kpi('Giá trị tồn kho',fmtTr(tonVal),'Theo giá bán')+
   kpi('Sắp hết tồn',D.sp.filter(x=>x.ton<x.min).length+' mặt hàng','<span class="dn">Cần nhập thêm</span>')+kpi('Phiếu nhập/xuất tuần','9 phiếu','5 nhập · 4 xuất');
- document.getElementById('tblKho').innerHTML='<tr><th>Mã</th><th>Sản phẩm</th><th>Giá bán</th><th>Tồn kho</th><th>Trạng thái</th><th>Nhập / Xuất</th></tr>'+
-  D.sp.map((x,i)=>'<tr><td><b>'+x.ma+'</b></td><td>'+x.ten+'</td><td class="money">'+fmt(x.gia)+'</td><td><b>'+x.ton.toLocaleString('vi-VN')+'</b></td><td>'+(x.ton<x.min?'<span class="st st-r">Sắp hết</span>':'<span class="st st-g">Đủ hàng</span>')+'</td><td style="white-space:nowrap"><button class="btn sm navy" onclick="moveStock('+i+',50)">+ Nhập 50</button> <button class="btn sm ghost" onclick="moveStock('+i+',-50)">− Xuất 50</button></td></tr>').join('');
+ const flt=(document.getElementById('fltNhom')||{}).value||'';
+ const nhoms=[...new Set(D.sp.map(x=>x.nhom))];
+ const sel=document.getElementById('fltNhom');
+ if(sel&&sel.options.length<=1){nhoms.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});sel.value=flt}
+ document.getElementById('tblKho').innerHTML='<tr><th>Mã SP</th><th>Sản phẩm</th><th>Nhóm · ĐVT · Quy cách</th><th>Giá nhập</th><th>Giá bán</th><th>Lãi</th><th>Tồn kho</th><th>Trạng thái</th><th>Nhập / Xuất</th></tr>'+
+  D.sp.map((x,i)=>({x,i})).filter(o=>!flt||o.x.nhom===flt).map(o=>{const x=o.x,i=o.i;return '<tr><td><b>'+x.ma+'</b></td><td><b>'+x.ten+'</b></td><td class="mut">'+x.nhom+'<br>'+x.dvt+' · '+x.quy+'</td><td>'+fmt(x.gn)+'</td><td class="money">'+fmt(x.gia)+'</td><td>'+Math.round((x.gia-x.gn)/x.gn*100)+'%</td><td><b>'+x.ton.toLocaleString('vi-VN')+'</b> '+x.dvt+'</td><td>'+(x.ton<x.min?'<span class="st st-r">Sắp hết</span>':'<span class="st st-g">Đủ hàng</span>')+'</td><td style="white-space:nowrap"><button class="btn sm navy" onclick="moveStock('+i+',50)">+ Nhập 50</button> <button class="btn sm ghost" onclick="moveStock('+i+',-50)">− Xuất 50</button></td></tr>'}).join('');
  document.getElementById('tblPhieu').innerHTML='<tr><th>Mã phiếu</th><th>Loại</th><th>Nội dung</th><th>Ngày</th></tr>'+
   D.phieu.map(p=>'<tr><td><b>'+p.ma+'</b></td><td><span class="st '+(p.loai==='Nhập'?'st-b':'st-y')+'">'+p.loai+'</span></td><td>'+p.nd+'</td><td>'+p.ngay+'</td></tr>').join('');
  /* chấm công – lương */
