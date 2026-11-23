@@ -11,20 +11,45 @@ html{touch-action:manipulation}
 body{font-family:-apple-system,'Segoe UI',Inter,Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px}
 button{font-family:inherit;cursor:pointer}
 input,select{font-family:inherit;font-size:15px}
-/* ===== Layout ===== */
-.topbar{position:sticky;top:0;z-index:50;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(10,26,60,.25)}
-.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--org),var(--org2));display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
-.topbar h1{font-size:17px;line-height:1.2}
-.topbar .sub{font-size:12px;opacity:.85}
-.topbar .sp{flex:1}
-.chip-demo{background:var(--org);color:#fff;font-weight:700;font-size:11px;padding:4px 10px;border-radius:99px;letter-spacing:.4px}
-.btn-reset{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:7px 10px;font-size:12px}
-.wrap{max-width:1280px;margin:0 auto;padding:14px 14px 96px}
-.nav{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
-.nav::-webkit-scrollbar{display:none}
-.nav button{flex:none;border:1px solid var(--line);background:#fff;color:var(--txt);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:600;white-space:nowrap}
-.nav button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+/* ===== Layout: sidebar trái hiện đại ===== */
+.layout{display:flex;min-height:100vh}
+.sidebar{width:264px;flex:none;background:linear-gradient(180deg,var(--navy) 0%,#0d224e 60%,#123064 100%);color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 14px;z-index:60;box-shadow:4px 0 24px rgba(10,26,60,.18)}
+.brand{display:flex;gap:11px;align-items:center;padding:2px 6px 14px;border-bottom:1px solid rgba(255,255,255,.12)}
+.brand .logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,var(--org),var(--org2));display:flex;align-items:center;justify-content:center;font-size:23px;box-shadow:0 6px 14px rgba(255,107,26,.4)}
+.brand h1{font-size:16px;line-height:1.25}
+.brand .sub{font-size:11.5px;opacity:.75;margin-top:2px;line-height:1.35}
+.side-lb{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:700;margin:16px 8px 8px}
+#nav{display:flex;flex-direction:column;gap:4px}
+#nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:transparent;border:none;color:rgba(255,255,255,.86);border-radius:12px;padding:11px 12px;font-size:14.5px;font-weight:600;transition:.15s}
+#nav button .ic{font-size:17px;width:22px;text-align:center;flex:none}
+#nav button:hover{background:rgba(255,255,255,.09);color:#fff}
+#nav button.on{background:linear-gradient(90deg,var(--org),var(--org2));color:#fff;box-shadow:0 6px 16px rgba(255,107,26,.35)}
+#nav .bdg{margin-left:auto;background:rgba(255,255,255,.18);color:#fff;font-size:11px;font-weight:800;min-width:22px;height:22px;border-radius:99px;display:none;align-items:center;justify-content:center;padding:0 7px}
+#nav button.on .bdg{background:rgba(255,255,255,.28)}
+#nav .bdg.show{display:inline-flex}
+#nav .bdg.hot{background:#e23b3b}
+.side-foot{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.12)}
+.chip-demo{display:inline-block;background:var(--org);color:#fff;font-weight:800;font-size:11px;padding:4px 11px;border-radius:99px;letter-spacing:.5px;margin-bottom:10px}
+.btn-reset{width:100%;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:11px;padding:9px 10px;font-size:12.5px;font-weight:600}
+.side-foot .mut2{font-size:11px;color:rgba(255,255,255,.55);margin-top:10px;line-height:1.45;padding:0 2px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.mainbar{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:13px 18px;display:flex;align-items:center;gap:12px}
+.mainbar h2{font-size:19px}
+.mainbar .sub{font-size:12.5px;color:var(--mut);margin-top:1px}
+.mainbar .sp{flex:1}
+.datechip{background:#fff;border:1px solid var(--line);border-radius:99px;padding:7px 13px;font-size:12.5px;font-weight:700;color:var(--navy);white-space:nowrap}
+.burger{display:none;background:var(--navy);color:#fff;border:none;width:40px;height:40px;border-radius:11px;font-size:18px;flex:none}
+.overlay{display:none}
+.wrap{max-width:1240px;width:100%;margin:0 auto;padding:16px 16px 60px}
 .view{display:none}.view.on{display:block}
+@media(max-width:900px){
+ .sidebar{position:fixed;left:0;top:0;transform:translateX(-105%);transition:transform .25s ease;width:272px}
+ .sidebar.open{transform:translateX(0)}
+ .overlay{display:block;position:fixed;inset:0;background:rgba(8,18,40,.5);opacity:0;pointer-events:none;transition:.25s;z-index:55}
+ .overlay.show{opacity:1;pointer-events:auto}
+ .burger{display:block}
+ .datechip{display:none}
+}
 /* ===== Cards / KPI ===== */
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}}
@@ -71,33 +96,49 @@ details.addbox .in{padding:0 14px 14px}
 .task select{border:1.5px solid var(--line);border-radius:9px;padding:6px 8px;font-size:13px}
 .note{margin-top:14px;font-size:12px;color:var(--mut);text-align:center;line-height:1.5}
 .warn{background:#fff7e8;border:1px solid #f3ddae;color:#7a5410;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:12px}
-.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-@media(min-width:900px){.wrap{padding-bottom:30px}.toast{bottom:30px}}
+@media(min-width:900px){.toast{bottom:30px}}
 </style>
 </head>
 <body>
 
-<div class="topbar">
-  <div class="logo">📦</div>
-  <div>
-    <h1>Kho Bao Bì — Quản Lý Tổng Hợp</h1>
-    <div class="sub">Công ty TNHH Bao Bì Kaluna · Dữ liệu mẫu để xem thử</div>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <div class="logo">📦</div>
+    <div>
+      <h1>Kho Bao Bì</h1>
+      <div class="sub">Công ty TNHH Bao Bì Kaluna<br>Phần mềm quản lý tổng hợp</div>
+    </div>
   </div>
-  <div class="sp"></div>
-  <span class="chip-demo">BẢN DÙNG THỬ</span>
-  <button class="btn-reset" onclick="resetDemo()">↺ Đặt lại dữ liệu mẫu</button>
-</div>
-
-<div class="wrap">
-  <div class="nav" id="nav">
-    <button data-v="baocao" class="on">📊 Báo cáo tổng hợp</button>
-    <button data-v="banhang">🛒 Bán hàng – Doanh thu</button>
-    <button data-v="thuchi">💰 Thu chi – Công nợ</button>
-    <button data-v="kho">📦 Nhập xuất tồn kho</button>
-    <button data-v="chamcong">🕐 Chấm công – Tính lương</button>
-    <button data-v="congviec">✅ Theo dõi công việc</button>
+  <div class="side-lb">Danh mục quản lý</div>
+  <nav id="nav">
+    <button data-v="baocao" class="on"><span class="ic">📊</span>Báo cáo tổng hợp</button>
+    <button data-v="banhang"><span class="ic">🛒</span>Bán hàng – Doanh thu<span class="bdg" id="bdg-banhang"></span></button>
+    <button data-v="thuchi"><span class="ic">💰</span>Thu chi – Công nợ<span class="bdg" id="bdg-thuchi"></span></button>
+    <button data-v="kho"><span class="ic">📦</span>Nhập xuất tồn kho<span class="bdg hot" id="bdg-kho"></span></button>
+    <button data-v="chamcong"><span class="ic">🕐</span>Chấm công – Tính lương</button>
+    <button data-v="congviec"><span class="ic">✅</span>Theo dõi công việc<span class="bdg hot" id="bdg-viec"></span></button>
+  </nav>
+  <div class="side-foot">
+    <span class="chip-demo">BẢN DÙNG THỬ</span>
+    <button class="btn-reset" onclick="resetDemo()">↺ Đặt lại dữ liệu mẫu</button>
+    <div class="mut2">Dữ liệu lưu ngay trên máy này để xem thử. Bản chính thức chạy trên Google Sheet của doanh nghiệp.</div>
   </div>
+</aside>
+<div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
+<main class="main">
+  <header class="mainbar">
+    <button class="burger" onclick="toggleSide()">☰</button>
+    <div>
+      <h2 id="pageTitle">Báo cáo tổng hợp</h2>
+      <div class="sub" id="pageSub">Toàn cảnh kinh doanh tháng 11/2026</div>
+    </div>
+    <div class="sp"></div>
+    <span class="datechip">📅 Tháng 11/2026</span>
+  </header>
+  <div class="wrap">
 
   <!-- ============ BÁO CÁO TỔNG HỢP ============ -->
   <section class="view on" id="v-baocao">
@@ -195,6 +236,8 @@ details.addbox .in{padding:0 14px 14px}
 
   <div class="warn">🔎 Đây là <b>bản dùng thử</b>: toàn bộ khách hàng, nhân viên, số liệu bên trong là <b>dữ liệu mẫu</b> để xem cách app vận hành. Khi làm chính thức, app chạy trên Google Sheet của chính doanh nghiệp — dữ liệu thật, sửa trên Sheet là app cập nhật ngay, không phí duy trì.</div>
   <p class="note">Kho Bao Bì — Bản Dùng Thử · Bán hàng · Thu chi – Công nợ · Nhập xuất tồn kho · Chấm công – Tính lương · Theo dõi công việc · Báo cáo tổng hợp</p>
+  </div>
+</main>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -297,12 +340,21 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 function resetDemo(){localStorage.removeItem(KEY);D=seed();save();renderAll();toast('Đã đặt lại dữ liệu mẫu ban đầu')}
 
 /* nav */
+const TITLES={baocao:['Báo cáo tổng hợp','Toàn cảnh kinh doanh tháng 11/2026'],banhang:['Bán hàng – Doanh thu','Đơn hàng và doanh thu bán bao bì'],thuchi:['Thu chi – Công nợ','Sổ thu chi và công nợ khách hàng / nhà cung cấp'],kho:['Nhập xuất tồn kho','29 mặt hàng bao bì · mã SP chuẩn theo nhóm'],chamcong:['Chấm công – Tính lương','Bảng công và bảng lương tháng 11/2026'],congviec:['Theo dõi công việc','Việc được giao, tiến độ và hạn hoàn thành']};
+function toggleSide(force){
+ const sb=document.getElementById('sidebar'),ov=document.getElementById('overlay');
+ const open=typeof force==='boolean'?force:!sb.classList.contains('open');
+ sb.classList.toggle('open',open);ov.classList.toggle('show',open);
+}
 document.getElementById('nav').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+ const t=TITLES[b.dataset.v];if(t){document.getElementById('pageTitle').textContent=t[0];document.getElementById('pageSub').textContent=t[1]}
+ toggleSide(false);
  window.scrollTo({top:0,behavior:'smooth'});
 });
+function setBdg(id,n){const e=document.getElementById(id);if(!e)return;e.textContent=n;e.classList.toggle('show',n>0)}
 
 function stDon(tt){return tt==='Đã giao'?'st-g':tt==='Đang giao'?'st-b':tt==='Chờ xử lý'?'st-y':'st-n'}
 function stViec(tt){return tt==='Hoàn thành'?'st-g':tt==='Trễ hạn'?'st-r':'st-y'}
@@ -374,6 +426,10 @@ function renderAll(){
   kpi('Đang làm',D.viec.filter(v=>v.tt==='Đang làm').length+' việc','')+kpi('Trễ hạn','<span style="color:var(--red)">'+tre+' việc</span>','Cần xử lý ngay');
  document.getElementById('tk_nguoi').innerHTML=D.nv.map(n=>'<option>'+n.ten+'</option>').join('');
  document.getElementById('listViec').innerHTML=D.viec.map((v,i)=>'<div class="task"><div class="tt"><b>'+v.ten+'</b><div class="mut">'+v.nguoi+' · Hạn '+v.han.split('-').reverse().join('/')+'</div><div class="prog" style="margin-top:6px;max-width:260px"><i style="width:'+v.pct+'%"></i></div></div><span class="st '+stViec(v.tt)+'">'+v.tt+'</span><select onchange="setTask('+i+',this.value)"><option '+(v.tt==='Đang làm'?'selected':'')+'>Đang làm</option><option '+(v.tt==='Hoàn thành'?'selected':'')+'>Hoàn thành</option><option '+(v.tt==='Trễ hạn'?'selected':'')+'>Trễ hạn</option></select></div>').join('');
+ setBdg('bdg-banhang',D.don.filter(d=>d.tt==='Chờ xử lý').length);
+ setBdg('bdg-thuchi',D.noKH.filter(x=>x.tong-x.tra>0).length);
+ setBdg('bdg-kho',D.sp.filter(x=>x.ton<x.min).length);
+ setBdg('bdg-viec',D.viec.filter(v=>v.tt==='Trễ hạn').length);
 }
 function kpi(lb,vl,dl){return '<div class="kpi"><div class="lb">'+lb+'</div><div class="vl">'+vl+'</div><div class="dl">'+dl+'</div></div>'}
 function luongNV(n){return Math.round(n.luong/26*n.cong)+n.pc+n.tc*150000-n.ung}
@@ -382,8 +438,8 @@ function addOrder(){
  const i=+document.getElementById('od_sp').value,sl=Math.max(1,+document.getElementById('od_sl').value||1),sp=D.sp[i];
  if(sl>sp.ton){toast('Không đủ tồn: '+sp.ten+' chỉ còn '+sp.ton);return}
  sp.ton-=sl;sp.ban+=sl;
- D.don.unshift({ma:'DH-'+(D.seq++),kh,sp:sp.ten,sl,tien:sl*sp.gia,tt:'Chờ xử lý',ngay:'23/11'});
- D.phieu.unshift({ma:'PX-'+(D.seqP++),loai:'Xuất',nd:sp.ten+' −'+sl+' · Đơn mới',ngay:'23/11'});
+ D.don.unshift({ma:'DH-'+(D.seq++),kh,sp:sp.ma+' · '+sp.ten,sl,tien:sl*sp.gia,tt:'Chờ xử lý',ngay:'23/11'});
+ D.phieu.unshift({ma:'PX-'+(D.seqP++),loai:'Xuất',nd:sp.ma+' · '+sp.ten+' −'+sl+' · Đơn mới',ngay:'23/11'});
  save();renderAll();toast('Đã tạo đơn '+fmt(sl*sp.gia)+' và trừ tồn kho');
 }
 function addThuChi(){
@@ -396,7 +452,7 @@ function moveStock(i,d){
  const sp=D.sp[i];
  if(d<0&&sp.ton+d<0){toast('Tồn không đủ để xuất');return}
  sp.ton+=d;
- D.phieu.unshift({ma:(d>0?'PN-':'PX-')+(d>0?D.seqN++:D.seqP++),loai:d>0?'Nhập':'Xuất',nd:sp.ten+' '+(d>0?'+':'−')+Math.abs(d)+' · Thao tác demo',ngay:'23/11'});
+ D.phieu.unshift({ma:(d>0?'PN-':'PX-')+(d>0?D.seqN++:D.seqP++),loai:d>0?'Nhập':'Xuất',nd:sp.ma+' · '+sp.ten+' '+(d>0?'+':'−')+Math.abs(d)+' · Thao tác demo',ngay:'23/11'});
  save();renderAll();toast((d>0?'Đã nhập +':'Đã xuất −')+Math.abs(d)+' · '+sp.ten);
 }
 function setTask(i,v){D.viec[i].tt=v;if(v==='Hoàn thành')D.viec[i].pct=100;save();renderAll();toast('Đã cập nhật trạng thái công việc')}
