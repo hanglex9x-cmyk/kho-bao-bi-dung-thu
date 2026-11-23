@@ -122,9 +122,12 @@ details.addbox .in{padding:0 14px 14px}
     <button data-v="congviec"><span class="ic">✅</span>Theo dõi công việc<span class="bdg hot" id="bdg-viec"></span></button>
   </nav>
   <div class="side-foot">
-    <span class="chip-demo">BẢN DÙNG THỬ</span>
-    <button class="btn-reset" onclick="resetDemo()">↺ Đặt lại dữ liệu mẫu</button>
-    <div class="mut2">Dữ liệu lưu ngay trên máy này để xem thử. Bản chính thức chạy trên Google Sheet của doanh nghiệp.</div>
+    <span class="chip-demo">DÙNG NGAY · KHÔNG CẦN ĐĂNG NHẬP</span>
+    <button class="btn-reset" onclick="exportData()">⬇ Xuất dữ liệu (JSON)</button>
+    <label class="btn-reset" style="display:block;text-align:center;margin-top:8px;cursor:pointer">⬆ Nhập dữ liệu (JSON)<input type="file" accept=".json,application/json" style="display:none" onchange="importData(this)"></label>
+    <button class="btn-reset" style="margin-top:8px" onclick="resetDemo()">↺ Đặt lại dữ liệu mẫu</button>
+    <button class="btn-reset" style="margin-top:8px;border-color:rgba(255,120,120,.6);color:#ffb3b3" onclick="clearAll()">🗑 Xóa trắng toàn bộ</button>
+    <div class="mut2">Mở vào dùng ngay, không tài khoản, không mật khẩu. Dữ liệu nhập lưu trên máy này — nhớ Xuất dữ liệu để sao lưu.</div>
   </div>
 </aside>
 <div class="overlay" id="overlay" onclick="toggleSide(false)"></div>
@@ -188,6 +191,26 @@ details.addbox .in{padding:0 14px 14px}
       <div class="card"><h3>Công nợ khách hàng</h3><div class="ox"><table class="tbl" id="tblNoKH"></table></div></div>
       <div class="card"><h3>Công nợ nhà cung cấp</h3><div class="ox"><table class="tbl" id="tblNoNCC"></table></div></div>
     </div>
+    <details class="addbox"><summary>＋ Ghi trả nợ / thu nợ &amp; thêm đối tác công nợ</summary>
+      <div class="in frm">
+        <div class="row2">
+          <div><label>Đối tác đang có nợ</label><select id="no_sel"></select></div>
+          <div><label>Số tiền vừa trả / thu (đ)</label><input id="no_tien" type="number" placeholder="VD: 2000000"></div>
+        </div>
+        <button class="btn navy" onclick="payNo()">Ghi nhận đã trả / đã thu</button>
+        <div style="border-top:1px dashed var(--line);padding-top:10px" class="frm">
+          <div class="row2">
+            <div><label>Loại đối tác mới</label><select id="no_loai"><option value="KH">Khách hàng nợ mình</option><option value="NCC">Mình nợ nhà cung cấp</option></select></div>
+            <div><label>Tên đối tác</label><input id="no_ten" placeholder="VD: Tạp hóa Cô Chín"></div>
+          </div>
+          <div class="row2">
+            <div><label>Tổng nợ ban đầu (đ)</label><input id="no_tong" type="number" placeholder="VD: 10000000"></div>
+            <div><label>Đã trả / đã thu (đ)</label><input id="no_tra" type="number" value="0"></div>
+          </div>
+          <button class="btn" onclick="addNo()">Thêm đối tác công nợ</button>
+        </div>
+      </div>
+    </details>
     <details class="addbox"><summary>＋ Thêm phiếu thu / chi</summary>
       <div class="in frm">
         <div class="row2">
@@ -204,6 +227,29 @@ details.addbox .in{padding:0 14px 14px}
   <!-- ============ KHO ============ -->
   <section class="view" id="v-kho">
     <div class="grid" id="kpiKho"></div>
+    <details class="addbox"><summary>＋ Thêm / sửa sản phẩm</summary>
+      <div class="in frm">
+        <input type="hidden" id="sp_edit" value="-1">
+        <div class="row2">
+          <div><label>Mã SP chuẩn (VD: TN-PE-2030)</label><input id="sp_ma" placeholder="TN-PE-2030"></div>
+          <div><label>Tên sản phẩm</label><input id="sp_ten" placeholder="Túi nilon PE 20×30"></div>
+        </div>
+        <div class="row2">
+          <div><label>Nhóm hàng</label><input id="sp_nhom" list="dlNhom" placeholder="Túi nilon"><datalist id="dlNhom"></datalist></div>
+          <div><label>Đơn vị tính</label><input id="sp_dvt" placeholder="kg / cây 50 cái / lốc 50 cái"></div>
+        </div>
+        <div class="row2">
+          <div><label>Quy cách đóng gói</label><input id="sp_quy" placeholder="Bịch 1kg"></div>
+          <div><label>Tồn kho hiện tại</label><input id="sp_ton" type="number" value="0"></div>
+        </div>
+        <div class="row2">
+          <div><label>Giá nhập (đ)</label><input id="sp_gn" type="number" placeholder="36000"></div>
+          <div><label>Giá bán (đ)</label><input id="sp_gia" type="number" placeholder="42000"></div>
+        </div>
+        <div><label>Mức tồn tối thiểu (báo sắp hết)</label><input id="sp_min" type="number" value="100"></div>
+        <div style="display:flex;gap:8px"><button class="btn" style="flex:1" onclick="saveSP()">Lưu sản phẩm</button><button class="btn ghost" onclick="clearSPForm()">Nhập mới</button></div>
+      </div>
+    </details>
     <div class="card"><h3>Tồn kho hiện tại <span class="r">Bấm + Nhập / − Xuất để thử</span></h3>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select id="fltNhom" onchange="renderAll()" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"><option value="">Tất cả nhóm hàng</option></select><span class="mut" style="align-self:center">Mã SP chuẩn: [Nhóm]–[Chất liệu]–[Quy cách] · VD: TN-PE-2030 = Túi Nilon – PE – 20×30</span></div>
     <div class="ox"><table class="tbl" id="tblKho"></table></div></div>
@@ -213,6 +259,34 @@ details.addbox .in{padding:0 14px 14px}
   <!-- ============ CHẤM CÔNG – LƯƠNG ============ -->
   <section class="view" id="v-chamcong">
     <div class="grid" id="kpiLuong"></div>
+    <details class="addbox"><summary>＋ Nhập chấm công / thêm nhân viên</summary>
+      <div class="in frm">
+        <div class="row2">
+          <div><label>Nhân viên</label><select id="cc_nv"></select></div>
+          <div><label>Ngày công thực tế</label><input id="cc_cong" type="number" step="0.5" placeholder="26"></div>
+        </div>
+        <div class="row2">
+          <div><label>Ngày nghỉ phép</label><input id="cc_phep" type="number" step="0.5" value="0"></div>
+          <div><label>Giờ tăng ca</label><input id="cc_tc" type="number" step="0.5" value="0"></div>
+        </div>
+        <div class="row2">
+          <div><label>Phụ cấp tháng (đ)</label><input id="cc_pc" type="number" placeholder="600000"></div>
+          <div><label>Đã tạm ứng (đ)</label><input id="cc_ung" type="number" value="0"></div>
+        </div>
+        <button class="btn navy" onclick="saveCong()">Lưu chấm công → lương tự tính lại</button>
+        <div style="border-top:1px dashed var(--line);padding-top:10px" class="frm">
+          <div class="row2">
+            <div><label>Tên nhân viên mới</label><input id="nv_ten" placeholder="VD: Đỗ Văn Tùng"></div>
+            <div><label>Chức vụ</label><input id="nv_cv" placeholder="VD: Nhân viên kho"></div>
+          </div>
+          <div class="row2">
+            <div><label>Lương cơ bản (đ)</label><input id="nv_luong" type="number" placeholder="7500000"></div>
+            <div><label>Phụ cấp (đ)</label><input id="nv_pc" type="number" value="500000"></div>
+          </div>
+          <button class="btn" onclick="addNV()">Thêm nhân viên</button>
+        </div>
+      </div>
+    </details>
     <div class="card"><h3>Bảng chấm công tháng 11/2026 <span class="r">Chuẩn: 26 công</span></h3><div class="ox"><table class="tbl" id="tblCong"></table></div></div>
     <div class="card"><h3>Bảng lương tháng 11/2026 <span class="r">Tự tính từ ngày công</span></h3><div class="ox"><table class="tbl" id="tblLuong"></table></div>
     <p class="mut" style="margin-top:8px">Công thức demo: Thực lĩnh = Lương cơ bản ÷ 26 × ngày công + phụ cấp + tăng ca (150.000đ/giờ) − tạm ứng.</p></div>
@@ -234,7 +308,7 @@ details.addbox .in{padding:0 14px 14px}
     <div class="card"><h3>Danh sách công việc</h3><div id="listViec"></div></div>
   </section>
 
-  <div class="warn">🔎 Đây là <b>bản dùng thử</b>: toàn bộ khách hàng, nhân viên, số liệu bên trong là <b>dữ liệu mẫu</b> để xem cách app vận hành. Khi làm chính thức, app chạy trên Google Sheet của chính doanh nghiệp — dữ liệu thật, sửa trên Sheet là app cập nhật ngay, không phí duy trì.</div>
+  <div class="warn">✍️ <b>Nhập liệu thật:</b> mọi mục đều Thêm / Sửa / Xóa được — sản phẩm, đơn hàng, thu chi, công nợ, chấm công, nhân viên, công việc. Số liệu tự tổng hợp sang Báo cáo ngay khi lưu. Dữ liệu lưu trên trình duyệt của máy này; dùng nút <b>Xuất dữ liệu</b> ở menu trái để sao lưu và <b>Nhập dữ liệu</b> để khôi phục / chuyển máy. Bộ số liệu có sẵn ban đầu chỉ là mẫu khởi tạo — sửa/xóa thoải mái.</div>
   <p class="note">Kho Bao Bì — Bản Dùng Thử · Bán hàng · Thu chi – Công nợ · Nhập xuất tồn kho · Chấm công – Tính lương · Theo dõi công việc · Báo cáo tổng hợp</p>
   </div>
 </main>
@@ -374,7 +448,7 @@ function renderAll(){
  const mx=Math.max(...D.dt7.map(x=>x[1]));
  document.getElementById('chart7').innerHTML=D.dt7.map(x=>'<div class="bar"><b>'+x[1].toLocaleString('vi-VN')+' tr</b><i style="height:'+Math.round(x[1]/mx*78)+'px"></i><span>'+x[0]+'</span></div>').join('');
  /* top sp */
- const top=[...D.sp].sort((a,b)=>b.ban-a.ban).slice(0,5),mxb=top[0].ban;
+ const top=[...D.sp].sort((a,b)=>b.ban-a.ban).slice(0,5),mxb=top.length?top[0].ban:1;
  document.getElementById('topsp').innerHTML=top.map(x=>'<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span><b>'+x.ma+'</b> · '+x.ten+'</span><b>'+x.ban.toLocaleString('vi-VN')+'</b></div><div class="prog" style="margin-top:4px"><i style="width:'+Math.round(x.ban/mxb*100)+'%"></i></div></div>').join('');
  /* sắp hết */
  document.getElementById('sapHet').innerHTML=D.sp.filter(x=>x.ton<x.min).map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span>'+x.ten+'</span><span class="st st-r">Còn '+x.ton+'</span></div>').join('')||'<p class="mut">Không có mặt hàng nào sắp hết.</p>';
@@ -385,8 +459,8 @@ function renderAll(){
  document.getElementById('kpiBan').innerHTML=
   kpi('Doanh thu hôm nay',fmtTr(dtHomNay),'2 đơn · 23/11')+kpi('Doanh thu tháng 11',fmtTr(dtThang),'<span class="up">▲ 12,4%</span>')+
   kpi('Đơn chờ xử lý',D.don.filter(d=>d.tt==='Chờ xử lý').length+' đơn','Cần giao trong hôm nay')+kpi('Khách còn nợ',fmtTr(noKH),'Xem tab Thu chi – Công nợ');
- document.getElementById('tblDon').innerHTML='<tr><th>Mã đơn</th><th>Khách hàng</th><th>Sản phẩm</th><th>SL</th><th>Thành tiền</th><th>Trạng thái</th></tr>'+
-  D.don.map(d=>'<tr><td><b>'+d.ma+'</b><div class="mut">'+d.ngay+'</div></td><td>'+d.kh+'</td><td>'+d.sp+'</td><td>'+d.sl+'</td><td class="money">'+fmt(d.tien)+'</td><td><span class="st '+stDon(d.tt)+'">'+d.tt+'</span></td></tr>').join('');
+ document.getElementById('tblDon').innerHTML='<tr><th>Mã đơn</th><th>Khách hàng</th><th>Sản phẩm</th><th>SL</th><th>Thành tiền</th><th>Trạng thái</th><th></th></tr>'+
+  D.don.map((d,i)=>'<tr><td><b>'+d.ma+'</b><div class="mut">'+d.ngay+'</div></td><td>'+d.kh+'</td><td>'+d.sp+'</td><td>'+d.sl+'</td><td class="money">'+fmt(d.tien)+'</td><td><select onchange="setDonTT('+i+',this.value)" style="border:1.5px solid var(--line);border-radius:8px;padding:5px 6px;font-size:12.5px"><option '+(d.tt==='Chờ xử lý'?'selected':'')+'>Chờ xử lý</option><option '+(d.tt==='Đang giao'?'selected':'')+'>Đang giao</option><option '+(d.tt==='Đã giao'?'selected':'')+'>Đã giao</option><option '+(d.tt==='Đã hủy'?'selected':'')+'>Đã hủy</option></select></td><td><button class="btn sm ghost" onclick="delDon('+i+')">Xóa</button></td></tr>').join('');
  document.getElementById('od_sp').innerHTML=D.sp.map((x,i)=>'<option value="'+i+'">'+x.ma+' · '+x.ten+' ('+x.dvt+') — '+fmt(x.gia)+'</option>').join('');
  /* thu chi */
  const thu=D.thuchi.filter(x=>x.loai==='Thu').reduce((s,x)=>s+x.tien,0),chi=D.thuchi.filter(x=>x.loai==='Chi').reduce((s,x)=>s+x.tien,0);
@@ -397,8 +471,10 @@ function renderAll(){
  const noTbl=a=>'<tr><th>Đối tác</th><th>Tổng nợ</th><th>Đã trả/thu</th><th>Còn lại</th><th>Tiến độ</th></tr>'+a.map(x=>{const cl=x.tong-x.tra;return '<tr><td><b>'+x.ten+'</b></td><td class="money">'+fmt(x.tong)+'</td><td>'+fmt(x.tra)+'</td><td class="money" style="color:'+(cl>0?'var(--red)':'var(--grn)')+'">'+fmt(cl)+'</td><td><div class="prog"><i style="width:'+Math.round(x.tra/x.tong*100)+'%"></i></div></td></tr>'}).join('');
  document.getElementById('tblNoKH').innerHTML=noTbl(D.noKH);
  document.getElementById('tblNoNCC').innerHTML=noTbl(D.noNCC);
- document.getElementById('tblThuChi').innerHTML='<tr><th>Ngày</th><th>Loại</th><th>Nội dung</th><th>Số tiền</th></tr>'+
-  D.thuchi.map(x=>'<tr><td>'+x.ngay+'</td><td><span class="st '+(x.loai==='Thu'?'st-g':'st-r')+'">'+x.loai+'</span></td><td>'+x.nd+'</td><td class="money" style="color:'+(x.loai==='Thu'?'var(--grn)':'var(--red)')+'">'+(x.loai==='Thu'?'+':'−')+fmt(x.tien)+'</td></tr>').join('');
+ const ns=document.getElementById('no_sel');
+ if(ns){ns.innerHTML=D.noKH.map((x,i)=>x.tong-x.tra>0?'<option value="KH:'+i+'">Khách nợ: '+x.ten+' — còn '+fmt(x.tong-x.tra)+'</option>':'').join('')+D.noNCC.map((x,i)=>x.tong-x.tra>0?'<option value="NCC:'+i+'">Nợ NCC: '+x.ten+' — còn '+fmt(x.tong-x.tra)+'</option>':'').join('')||'<option value="">— Không còn ai có nợ —</option>'}
+ document.getElementById('tblThuChi').innerHTML='<tr><th>Ngày</th><th>Loại</th><th>Nội dung</th><th>Số tiền</th><th></th></tr>'+
+  D.thuchi.map((x,i)=>'<tr><td>'+x.ngay+'</td><td><span class="st '+(x.loai==='Thu'?'st-g':'st-r')+'">'+x.loai+'</span></td><td>'+x.nd+'</td><td class="money" style="color:'+(x.loai==='Thu'?'var(--grn)':'var(--red)')+'">'+(x.loai==='Thu'?'+':'−')+fmt(x.tien)+'</td><td><button class="btn sm ghost" onclick="delTC('+i+')">Xóa</button></td></tr>').join('');
  /* kho */
  document.getElementById('kpiKho').innerHTML=
   kpi('Tổng mặt hàng',D.sp.length+' mặt hàng','Bao bì dùng 1 lần')+kpi('Giá trị tồn kho',fmtTr(tonVal),'Theo giá bán')+
@@ -407,16 +483,18 @@ function renderAll(){
  const nhoms=[...new Set(D.sp.map(x=>x.nhom))];
  const sel=document.getElementById('fltNhom');
  if(sel&&sel.options.length<=1){nhoms.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});sel.value=flt}
- document.getElementById('tblKho').innerHTML='<tr><th>Mã SP</th><th>Sản phẩm</th><th>Nhóm · ĐVT · Quy cách</th><th>Giá nhập</th><th>Giá bán</th><th>Lãi</th><th>Tồn kho</th><th>Trạng thái</th><th>Nhập / Xuất</th></tr>'+
-  D.sp.map((x,i)=>({x,i})).filter(o=>!flt||o.x.nhom===flt).map(o=>{const x=o.x,i=o.i;return '<tr><td><b>'+x.ma+'</b></td><td><b>'+x.ten+'</b></td><td class="mut">'+x.nhom+'<br>'+x.dvt+' · '+x.quy+'</td><td>'+fmt(x.gn)+'</td><td class="money">'+fmt(x.gia)+'</td><td>'+Math.round((x.gia-x.gn)/x.gn*100)+'%</td><td><b>'+x.ton.toLocaleString('vi-VN')+'</b> '+x.dvt+'</td><td>'+(x.ton<x.min?'<span class="st st-r">Sắp hết</span>':'<span class="st st-g">Đủ hàng</span>')+'</td><td style="white-space:nowrap"><button class="btn sm navy" onclick="moveStock('+i+',50)">+ Nhập 50</button> <button class="btn sm ghost" onclick="moveStock('+i+',-50)">− Xuất 50</button></td></tr>'}).join('');
+ const dl=document.getElementById('dlNhom');if(dl)dl.innerHTML=nhoms.map(n=>'<option value="'+n+'">').join('');
+ document.getElementById('tblKho').innerHTML='<tr><th>Mã SP</th><th>Sản phẩm</th><th>Nhóm · ĐVT · Quy cách</th><th>Giá nhập</th><th>Giá bán</th><th>Lãi</th><th>Tồn kho</th><th>Trạng thái</th><th>Nhập / Xuất</th><th>Sửa / Xóa</th></tr>'+
+  D.sp.map((x,i)=>({x,i})).filter(o=>!flt||o.x.nhom===flt).map(o=>{const x=o.x,i=o.i;return '<tr><td><b>'+x.ma+'</b></td><td><b>'+x.ten+'</b></td><td class="mut">'+x.nhom+'<br>'+x.dvt+' · '+x.quy+'</td><td>'+fmt(x.gn)+'</td><td class="money">'+fmt(x.gia)+'</td><td>'+Math.round((x.gia-x.gn)/x.gn*100)+'%</td><td><b>'+x.ton.toLocaleString('vi-VN')+'</b> '+x.dvt+'</td><td>'+(x.ton<x.min?'<span class="st st-r">Sắp hết</span>':'<span class="st st-g">Đủ hàng</span>')+'</td><td style="white-space:nowrap"><button class="btn sm navy" onclick="moveStock('+i+',50)">+ Nhập 50</button> <button class="btn sm ghost" onclick="moveStock('+i+',-50)">− Xuất 50</button></td><td style="white-space:nowrap"><button class="btn sm ghost" onclick="editSP('+i+')">Sửa</button> <button class="btn sm ghost" onclick="delSP('+i+')">Xóa</button></td></tr>'}).join('');
  document.getElementById('tblPhieu').innerHTML='<tr><th>Mã phiếu</th><th>Loại</th><th>Nội dung</th><th>Ngày</th></tr>'+
   D.phieu.map(p=>'<tr><td><b>'+p.ma+'</b></td><td><span class="st '+(p.loai==='Nhập'?'st-b':'st-y')+'">'+p.loai+'</span></td><td>'+p.nd+'</td><td>'+p.ngay+'</td></tr>').join('');
  /* chấm công – lương */
  document.getElementById('kpiLuong').innerHTML=
   kpi('Nhân viên',D.nv.length+' người','4 bộ phận')+kpi('Tổng quỹ lương T11',fmtTr(tongLuong),'Tự tính từ chấm công')+
   kpi('Ngày công chuẩn','26 ngày','Tháng 11/2026')+kpi('Tăng ca tháng','30 giờ','150.000đ/giờ');
- document.getElementById('tblCong').innerHTML='<tr><th>Nhân viên</th><th>Chức vụ</th><th>Ngày công</th><th>Nghỉ phép</th><th>Tăng ca</th></tr>'+
-  D.nv.map(n=>'<tr><td><b>'+n.ten+'</b></td><td>'+n.cv+'</td><td><b>'+n.cong+'</b> / 26</td><td>'+n.phep+' ngày</td><td>'+n.tc+' giờ</td></tr>').join('');
+ document.getElementById('tblCong').innerHTML='<tr><th>Nhân viên</th><th>Chức vụ</th><th>Ngày công</th><th>Nghỉ phép</th><th>Tăng ca</th><th></th></tr>'+
+  D.nv.map((n,i)=>'<tr><td><b>'+n.ten+'</b></td><td>'+n.cv+'</td><td><b>'+n.cong+'</b> / 26</td><td>'+n.phep+' ngày</td><td>'+n.tc+' giờ</td><td><button class="btn sm ghost" onclick="fillCong('+i+')">Nhập công</button> <button class="btn sm ghost" onclick="delNV('+i+')">Xóa</button></td></tr>').join('');
+ const cc=document.getElementById('cc_nv');if(cc)cc.innerHTML=D.nv.map((n,i)=>'<option value="'+i+'">'+n.ten+' — '+n.cv+'</option>').join('');
  document.getElementById('tblLuong').innerHTML='<tr><th>Nhân viên</th><th>Lương cơ bản</th><th>Phụ cấp</th><th>Tăng ca</th><th>Tạm ứng</th><th>Thực lĩnh</th></tr>'+
   D.nv.map(n=>'<tr><td><b>'+n.ten+'</b><div class="mut">'+n.cong+' công</div></td><td>'+fmt(n.luong)+'</td><td>'+fmt(n.pc)+'</td><td>'+fmt(n.tc*150000)+'</td><td>'+(n.ung?fmt(n.ung):'—')+'</td><td class="money" style="color:var(--org)">'+fmt(luongNV(n))+'</td></tr>').join('');
  /* công việc */
@@ -425,7 +503,7 @@ function renderAll(){
   kpi('Tổng công việc',D.viec.length+' việc','Tháng 11/2026')+kpi('Đã hoàn thành',xong+' việc','')+
   kpi('Đang làm',D.viec.filter(v=>v.tt==='Đang làm').length+' việc','')+kpi('Trễ hạn','<span style="color:var(--red)">'+tre+' việc</span>','Cần xử lý ngay');
  document.getElementById('tk_nguoi').innerHTML=D.nv.map(n=>'<option>'+n.ten+'</option>').join('');
- document.getElementById('listViec').innerHTML=D.viec.map((v,i)=>'<div class="task"><div class="tt"><b>'+v.ten+'</b><div class="mut">'+v.nguoi+' · Hạn '+v.han.split('-').reverse().join('/')+'</div><div class="prog" style="margin-top:6px;max-width:260px"><i style="width:'+v.pct+'%"></i></div></div><span class="st '+stViec(v.tt)+'">'+v.tt+'</span><select onchange="setTask('+i+',this.value)"><option '+(v.tt==='Đang làm'?'selected':'')+'>Đang làm</option><option '+(v.tt==='Hoàn thành'?'selected':'')+'>Hoàn thành</option><option '+(v.tt==='Trễ hạn'?'selected':'')+'>Trễ hạn</option></select></div>').join('');
+ document.getElementById('listViec').innerHTML=D.viec.map((v,i)=>'<div class="task"><div class="tt"><b>'+v.ten+'</b><div class="mut">'+v.nguoi+' · Hạn '+v.han.split('-').reverse().join('/')+'</div><div class="prog" style="margin-top:6px;max-width:260px"><i style="width:'+v.pct+'%"></i></div></div><span class="st '+stViec(v.tt)+'">'+v.tt+'</span><select onchange="setTask('+i+',this.value)"><option '+(v.tt==='Đang làm'?'selected':'')+'>Đang làm</option><option '+(v.tt==='Hoàn thành'?'selected':'')+'>Hoàn thành</option><option '+(v.tt==='Trễ hạn'?'selected':'')+'>Trễ hạn</option></select> <button class="btn sm ghost" onclick="delTask('+i+')">Xóa</button></div>').join('');
  setBdg('bdg-banhang',D.don.filter(d=>d.tt==='Chờ xử lý').length);
  setBdg('bdg-thuchi',D.noKH.filter(x=>x.tong-x.tra>0).length);
  setBdg('bdg-kho',D.sp.filter(x=>x.ton<x.min).length);
@@ -436,6 +514,7 @@ function luongNV(n){return Math.round(n.luong/26*n.cong)+n.pc+n.tc*150000-n.ung}
 function addOrder(){
  const kh=document.getElementById('od_kh').value.trim()||'Khách lẻ mẫu';
  const i=+document.getElementById('od_sp').value,sl=Math.max(1,+document.getElementById('od_sl').value||1),sp=D.sp[i];
+ if(!sp){toast('Chưa có sản phẩm nào — thêm sản phẩm ở tab Kho trước nhé');return}
  if(sl>sp.ton){toast('Không đủ tồn: '+sp.ten+' chỉ còn '+sp.ton);return}
  sp.ton-=sl;sp.ban+=sl;
  D.don.unshift({ma:'DH-'+(D.seq++),kh,sp:sp.ma+' · '+sp.ten,sl,tien:sl*sp.gia,tt:'Chờ xử lý',ngay:'23/11'});
@@ -461,6 +540,70 @@ function addTask(){
  D.viec.unshift({ten,nguoi:document.getElementById('tk_nguoi').value,han:document.getElementById('tk_han').value||'2026-11-30',pct:0,tt:'Đang làm'});
  save();renderAll();toast('Đã giao việc mới');
 }
+
+/* ===== NHẬP LIỆU THẬT: thêm / sửa / xóa ===== */
+function setDonTT(i,v){D.don[i].tt=v;save();renderAll();toast('Đơn '+D.don[i].ma+' → '+v)}
+function delDon(i){if(!confirm('Xóa đơn '+D.don[i].ma+'?'))return;D.don.splice(i,1);save();renderAll();toast('Đã xóa đơn hàng')}
+function delTC(i){if(!confirm('Xóa phiếu thu/chi này?'))return;D.thuchi.splice(i,1);save();renderAll();toast('Đã xóa phiếu')}
+function payNo(){
+ const sel=document.getElementById('no_sel').value,tien=+document.getElementById('no_tien').value||0;
+ if(!sel||!tien){toast('Chọn đối tác và nhập số tiền nhé');return}
+ const parts=sel.split(':');const loai=parts[0],idx=+parts[1];const arr=loai==='KH'?D.noKH:D.noNCC;const x=arr[idx];
+ const con=x.tong-x.tra;const tra=Math.min(tien,con);x.tra+=tra;
+ D.thuchi.unshift({ngay:'23/11',loai:loai==='KH'?'Thu':'Chi',nd:(loai==='KH'?'Thu nợ khách ':'Trả nợ NCC ')+x.ten,tien:tra});
+ save();renderAll();toast('Đã ghi nhận '+fmt(tra)+' · '+x.ten);
+}
+function addNo(){
+ const ten=document.getElementById('no_ten').value.trim(),tong=+document.getElementById('no_tong').value||0,tra=+document.getElementById('no_tra').value||0;
+ if(!ten||!tong){toast('Nhập tên đối tác và tổng nợ nhé');return}
+ (document.getElementById('no_loai').value==='KH'?D.noKH:D.noNCC).push({ten,tong,tra});
+ save();renderAll();toast('Đã thêm đối tác công nợ: '+ten);
+}
+function clearSPForm(){['sp_ma','sp_ten','sp_nhom','sp_dvt','sp_quy','sp_gn','sp_gia'].forEach(id=>document.getElementById(id).value='');document.getElementById('sp_ton').value=0;document.getElementById('sp_min').value=100;document.getElementById('sp_edit').value=-1}
+function editSP(i){const x=D.sp[i];document.getElementById('sp_edit').value=i;
+ document.getElementById('sp_ma').value=x.ma;document.getElementById('sp_ten').value=x.ten;document.getElementById('sp_nhom').value=x.nhom;document.getElementById('sp_dvt').value=x.dvt;document.getElementById('sp_quy').value=x.quy;document.getElementById('sp_gn').value=x.gn;document.getElementById('sp_gia').value=x.gia;document.getElementById('sp_ton').value=x.ton;document.getElementById('sp_min').value=x.min;
+ const d=document.querySelector('#v-kho details.addbox');if(d)d.open=true;window.scrollTo({top:0,behavior:'smooth'});toast('Đang sửa: '+x.ma)}
+function saveSP(){
+ const ma=document.getElementById('sp_ma').value.trim().toUpperCase(),ten=document.getElementById('sp_ten').value.trim();
+ const gn=+document.getElementById('sp_gn').value||0,gia=+document.getElementById('sp_gia').value||0;
+ if(!ma||!ten||!gia){toast('Nhập đủ Mã SP, Tên và Giá bán nhé');return}
+ const ei=+document.getElementById('sp_edit').value;
+ const dup=D.sp.findIndex((x,i)=>x.ma===ma&&i!==ei);if(dup>=0){toast('Mã '+ma+' đã có — chọn Sửa ở dòng sản phẩm đó');return}
+ const rec={ma,ten,nhom:document.getElementById('sp_nhom').value.trim()||'Khác',dvt:document.getElementById('sp_dvt').value.trim()||'cái',quy:document.getElementById('sp_quy').value.trim()||'—',gn,gia,ton:+document.getElementById('sp_ton').value||0,min:+document.getElementById('sp_min').value||0,ban:ei>=0?D.sp[ei].ban:0};
+ if(ei>=0)D.sp[ei]=rec;else D.sp.push(rec);
+ save();renderAll();clearSPForm();toast('Đã lưu sản phẩm '+ma);
+}
+function delSP(i){if(!confirm('Xóa sản phẩm '+D.sp[i].ma+' — '+D.sp[i].ten+'?'))return;D.sp.splice(i,1);save();renderAll();toast('Đã xóa sản phẩm')}
+function fillCong(i){const n=D.nv[i];document.getElementById('cc_nv').value=i;document.getElementById('cc_cong').value=n.cong;document.getElementById('cc_phep').value=n.phep;document.getElementById('cc_tc').value=n.tc;document.getElementById('cc_pc').value=n.pc;document.getElementById('cc_ung').value=n.ung;const d=document.querySelector('#v-chamcong details.addbox');if(d)d.open=true;window.scrollTo({top:0,behavior:'smooth'})}
+function saveCong(){
+ const i=+document.getElementById('cc_nv').value;if(!D.nv[i]){toast('Chưa có nhân viên nào');return}
+ D.nv[i].cong=+document.getElementById('cc_cong').value||0;D.nv[i].phep=+document.getElementById('cc_phep').value||0;D.nv[i].tc=+document.getElementById('cc_tc').value||0;D.nv[i].pc=+document.getElementById('cc_pc').value||0;D.nv[i].ung=+document.getElementById('cc_ung').value||0;
+ save();renderAll();toast('Đã lưu công cho '+D.nv[i].ten+' · Thực lĩnh '+fmt(luongNV(D.nv[i])));
+}
+function addNV(){
+ const ten=document.getElementById('nv_ten').value.trim(),luong=+document.getElementById('nv_luong').value||0;
+ if(!ten||!luong){toast('Nhập tên và lương cơ bản nhé');return}
+ D.nv.push({ten,cv:document.getElementById('nv_cv').value.trim()||'Nhân viên',luong,cong:0,phep:0,tc:0,pc:+document.getElementById('nv_pc').value||0,ung:0});
+ save();renderAll();toast('Đã thêm nhân viên '+ten+' — nhập công cho bạn ấy nhé');
+}
+function delNV(i){if(!confirm('Xóa nhân viên '+D.nv[i].ten+' khỏi bảng công/lương?'))return;D.nv.splice(i,1);save();renderAll();toast('Đã xóa nhân viên')}
+function delTask(i){if(!confirm('Xóa công việc này?'))return;D.viec.splice(i,1);save();renderAll();toast('Đã xóa công việc')}
+/* ===== Dữ liệu: xuất / nhập / xóa trắng ===== */
+function exportData(){
+ const blob=new Blob([JSON.stringify(D,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='du-lieu-kho-bao-bi.json';a.click();URL.revokeObjectURL(a.href);
+ toast('Đã tải file sao lưu du-lieu-kho-bao-bi.json');
+}
+function importData(inp){
+ const f=inp.files[0];if(!f)return;
+ const r=new FileReader();r.onload=()=>{try{const obj=JSON.parse(r.result);if(!obj.sp||!obj.don)throw 0;D=obj;save();renderAll();toast('Đã nhập dữ liệu từ file sao lưu')}catch(e){toast('File không đúng định dạng dữ liệu của app')}};r.readAsText(f);
+}
+function clearAll(){
+ if(!confirm('Xóa TRẮNG toàn bộ dữ liệu (sản phẩm, đơn, thu chi, nhân viên, công việc)? Nên Xuất dữ liệu sao lưu trước.'))return;
+ D={sp:[],don:[],dt7:D.dt7,thuchi:[],noKH:[],noNCC:[],phieu:[],nv:[],viec:[],seq:1001,seqP:401,seqN:201};
+ save();renderAll();toast('Đã xóa trắng — bắt đầu nhập liệu từ đầu');
+}
+
 save();renderAll();
 </script>
 </body>
