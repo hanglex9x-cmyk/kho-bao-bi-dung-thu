@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -443,7 +444,7 @@ function vDashboard(r){const sm=stockMap();let stockVal=0,stockQty=0;
  allProducts().forEach(p=>{let q=0;DB.warehouses.forEach(w=>q+=sm[w.id+"|"+p.id]||0);stockQty+=q;stockVal+=q*(Number(p.cost)||0)});
  const pendTx=DB.txs.filter(t=>t.status==="draft").length;
  const unDeliv=DB.txs.filter(t=>t.type==="export"&&t.status==="approved"&&t.deliveryStatus!=="delivered").length;
- let custDebt=0,nccDebt=0;DB.partners.forEach(p=>{const d=partnerDebt(p.id);custDebt+=Math.max(0,d.receivable);nccDebt+=Math.max(0,d.payable)});
+ let custDebt=0,nccDebt=0;DB.partners.forEach(p=>{const d=partnerDebt(p.id);custDebt+=d.receivable;nccDebt+=d.payable});
  const pendOrders=DB.docs.filter(d=>d.kind==="order"&&d.status==="draft").length;
  const pendQuotes=DB.docs.filter(d=>d.kind==="quote"&&(d.status==="draft"||d.status==="sent")).length;
  const card=(label,val,sub,cls)=>'<div class="card stat '+(cls||"")+'"><div class="sl">'+label+'</div><div class="sv">'+val+'</div><div class="ss">'+sub+"</div></div>";
@@ -1688,7 +1689,7 @@ function vRevenue(r){
  const impVal=imps.reduce((s,t)=>s+txTotal(t),0);
  const orders=DB.docs.filter(d=>d.kind==="order"&&d.status!=="cancelled"&&inR(d.date));
  const undeliv=DB.txs.filter(t=>t.type==="export"&&t.status==="approved"&&(t.deliveryStatus||"pending")!=="delivered").length;
- let custDebt=0;DB.partners.forEach(p=>{custDebt+=Math.max(0,partnerDebt(p.id).receivable)});
+ let custDebt=0;DB.partners.forEach(p=>{custDebt+=partnerDebt(p.id).receivable});
  const prodMap={},custMap={};
  exps.forEach(t=>{t.lines.forEach(l=>{const p=prodById(l.productId);const k=l.productId;if(!prodMap[k])prodMap[k]={name:p?p.code+" — "+p.name:String(l.productId),qty:0,rev:0,cost:0};prodMap[k].qty+=Number(l.qty)||0;prodMap[k].rev+=(Number(l.qty)||0)*(Number(l.price)||0);prodMap[k].cost+=(Number(l.qty)||0)*(p?Number(p.cost)||0:0)});
   const pid=t.partnerId||"__le";if(!custMap[pid])custMap[pid]={name:partnerById(pid)?.name||"Khách lẻ",rev:0,n:0};custMap[pid].rev+=txTotal(t);custMap[pid].n++});
