@@ -218,6 +218,22 @@ html,body{overflow-x:hidden;overscroll-behavior:none}
  .co-sticky{position:static}
  .totals{font-size:13.5px}
 }
+/* Thanh day + panel truot len cho man Tao don hang (mobile) */
+.co-bar,.co-sheet,.co-sheet-bg{display:none}
+@media (max-width:900px){
+ #docForm{padding-bottom:78px}
+ #docForm .co-list{max-height:calc(100dvh - 305px);min-height:170px}
+ .co-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:64;background:var(--card);border-top:1px solid var(--border);padding:10px 12px calc(10px + env(safe-area-inset-bottom));align-items:center;gap:10px;box-shadow:0 -6px 18px rgba(2,6,23,.10)}
+ .co-bar-info{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .co-bar-info b{display:block;font-size:16px;color:var(--text)}
+ .co-bar .btn{min-height:46px;padding:10px 16px;font-size:15px}
+ .co-sheet-bg{display:block;position:fixed;inset:0;background:rgba(2,6,23,.5);z-index:66;opacity:0;pointer-events:none;transition:opacity .22s}
+ .co-sheet-bg.open{opacity:1;pointer-events:auto}
+ .co-sheet{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:67;background:var(--bg);border-radius:16px 16px 0 0;max-height:88dvh;flex-direction:column;transform:translateY(105%);transition:transform .25s ease;box-shadow:0 -12px 32px rgba(2,6,23,.25)}
+ .co-sheet.open{transform:none}
+ .co-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);font-weight:800;font-size:15px;background:var(--card);border-radius:16px 16px 0 0}
+ .co-sheet-body{overflow-y:auto;padding:10px;display:grid;gap:10px;overscroll-behavior:contain}
+}
 </style>
 </head>
 <body>
@@ -2139,7 +2155,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  r.innerHTML='<form id="docForm"><input type="hidden" id="docf-kind" value="order"><div class="co-layout">'
  +'<div class="co-main">'
  +'<div class="card co-sec"><div class="co-sec-t">🧺 Chọn hàng vào đơn</div><div class="field" style="margin-bottom:10px"><label>Kho xuất hàng</label><select id="coWhSel" onchange="coWh=this.value;coGridRender();refreshLineStocks(\'sales\')">'+DB.warehouses.map(w=>'<option value="'+w.id+'"'+(w.id===coWh?' selected':'')+'>'+esc(w.code+" — "+w.name)+'</option>').join("")+'</select></div><div style="margin-bottom:10px">'+comboHTML("co-add","","Gõ mã hoặc tên sản phẩm để tìm nhanh…","product")+'</div><div class="co-list" id="coGrid"></div><div class="co-note" id="coGridNote"></div></div>'
- +'<div class="card co-sec"><div class="co-sec-t">📋 Dòng hàng trong đơn</div><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá bán</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div><button type="button" class="btn sm" style="margin-top:10px" onclick="addLine(\'sales\')">+ Thêm dòng trống</button>'
+ +'<div class="card co-sec co-lines-card"><div class="co-sec-t">📋 Dòng hàng trong đơn</div><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá bán</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div><button type="button" class="btn sm" style="margin-top:10px" onclick="addLine(\'sales\')">+ Thêm dòng trống</button>'
  +'<div class="totals"><div class="trow"><span>Cộng tiền hàng:</span><span id="formTotal">0 đ</span></div><div class="trow grand"><span>Tổng thanh toán:</span><span id="docGrand">0 đ</span></div></div></div>'
  +'</div>'
  +'<aside class="co-side"><div class="card co-sec co-sticky"><div class="co-sec-t">🧾 Thông tin đơn hàng</div>'
@@ -2166,6 +2182,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
   const vb=document.getElementById("viewQuoteBtn");if(vb)vb.addEventListener("click",()=>{if(docQuoteSource)quoteQuickView(docQuoteSource)})}
  const form=document.getElementById("docForm");
  form.addEventListener("submit",e=>{e.preventDefault();saveDocForm("order",null,false)});
+ coMobileSetup();
  const sai=document.getElementById("saveAndInvoiceBtn");if(sai)sai.addEventListener("click",()=>saveDocForm("order",null,true))}
 
 </script>
@@ -2235,6 +2252,36 @@ function vietqrBlock(d){if(d.kind!=="invoice")return "";
  const url="https://img.vietqr.io/image/"+bin+"-"+encodeURIComponent(acc)+"-compact.svg?amount="+debt+"&addInfo="+encodeURIComponent("Thanh toan "+d.code)+"&accountName="+encodeURIComponent(name);
  return '<div style="margin-top:12px;text-align:center;border:1px solid #cbd5e1;border-radius:10px;padding:10px"><div style="font-weight:700;font-size:13px">QUÉT MÃ VIETQR ĐỂ THANH TOÁN</div><img src="'+url+'" alt="VietQR" style="width:150px;height:auto;margin:6px auto;display:block"><div style="font-size:12px;line-height:1.6">'+esc(bankLabel(bin))+" · STK: <b>"+esc(acc)+"</b>"+(name?"<br>Chủ tài khoản: <b>"+esc(name)+"</b>":"")+"<br>Số tiền: <b>"+fmtN(debt)+" đ</b> · Nội dung: <b>Thanh toan "+esc(d.code)+"</b></div></div>"}
 
+</script>
+<script>
+/* ===== Mobile Tao don hang: thanh day + panel don hang truot len (30/11) ===== */
+let _coSheetHome=null;
+function coBarUpdate(){const bar=document.querySelector(".co-bar-info");if(!bar)return;
+ const n=(typeof formLines!=="undefined"?formLines:[]).filter(l=>l.productId).length;
+ const gt=document.getElementById("docGrand");const tot=gt?gt.textContent:"0 đ";
+ bar.innerHTML="Đã chọn <b>"+n+" mặt hàng · "+tot+"</b>";
+ const t=document.querySelector(".co-sheet-title");if(t)t.textContent="Đơn hàng · "+n+" mặt hàng · "+tot}
+function coSheetOpen(){if(!window.matchMedia("(max-width:900px)").matches)return;
+ const form=document.getElementById("docForm");if(!form)return;
+ form.querySelector(".co-sheet").classList.add("open");form.querySelector(".co-sheet-bg").classList.add("open");
+ document.body.style.overflow="hidden";coBarUpdate()}
+function coSheetClose(){const form=document.getElementById("docForm");if(!form)return;
+ form.querySelector(".co-sheet").classList.remove("open");form.querySelector(".co-sheet-bg").classList.remove("open");
+ document.body.style.overflow="";coBarUpdate()}
+function coMobileSetup(){const form=document.getElementById("docForm");if(!form||form.querySelector(".co-bar"))return;
+ const bg=document.createElement("div");bg.className="co-sheet-bg";bg.addEventListener("click",coSheetClose);
+ const sheet=document.createElement("div");sheet.className="co-sheet";
+ sheet.innerHTML='<div class="co-sheet-head"><span class="co-sheet-title">Đơn hàng</span><button type="button" class="btn sm" onclick="coSheetClose()">✕ Đóng</button></div><div class="co-sheet-body"></div>';
+ const bar=document.createElement("div");bar.className="co-bar";
+ bar.innerHTML='<div class="co-bar-info">Đã chọn <b>0 mặt hàng · 0 đ</b></div><button type="button" class="btn primary" onclick="coSheetOpen()">Xem đơn &amp; Lưu →</button>';
+ form.appendChild(bg);form.appendChild(sheet);form.appendChild(bar);
+ if(window.matchMedia("(max-width:900px)").matches){const body=sheet.querySelector(".co-sheet-body");
+  const lines=form.querySelector(".co-lines-card");const side=form.querySelector(".co-side");
+  if(lines)body.appendChild(lines);if(side)body.appendChild(side)}
+ const gt=document.getElementById("docGrand");const lr=document.getElementById("lineRows");
+ if(window.MutationObserver){if(gt)new MutationObserver(coBarUpdate).observe(gt,{childList:true,characterData:true,subtree:true});
+  if(lr)new MutationObserver(coBarUpdate).observe(lr,{childList:true,subtree:true})}
+ coBarUpdate()}
 </script>
 <script>
 /* Khoa zoom tren mobile: pinch + double-tap (khong chan cham binh thuong) */
