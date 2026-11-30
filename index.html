@@ -304,7 +304,8 @@ function fmtAmtInput(el){const raw=el.value;const caret=el.selectionStart||0;con
 function fmtAmtSweep(){document.querySelectorAll(".amt-inp").forEach(el=>{if(el!==document.activeElement&&el.value)el.value=fmtAmtDisplay(el.value)})}
 document.addEventListener("input",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("amt-inp"))fmtAmtInput(e.target)},true);
 const fmtN=n=>{n=Number(n)||0;return n.toLocaleString("vi-VN",{maximumFractionDigits:2})};
-const fmtMoney=n=>fmtN(n)+" đ";
+const fmtM=n=>{n=Number(n)||0;return n.toLocaleString("en-US",{maximumFractionDigits:2})};
+const fmtMoney=n=>fmtM(n)+" đ";
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtDate=s=>{if(!s)return "—";const p=String(s).slice(0,10).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:s};
 const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D");
@@ -1293,7 +1294,7 @@ function docDetail(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
  const srcQuote=d.sourceId&&DB.docs.find(x=>x.id===d.sourceId&&x.kind==="quote")?DB.docs.find(x=>x.id===d.sourceId):null;
  const childQuotes=DB.docs.filter(x=>x.kind==="quote"&&x.sourceId===d.id);
  const invoices=DB.docs.filter(x=>x.kind==="invoice"&&x.sourceId===d.id);
- const exportTx=d.exportTxId?DB.txs.find(x=>x.id===d.exportTxId):null;
+ const exportTx=d.exportTxId?DB.txs.find(x=>x.id===d.exportTxId):null;const exportTxs=(d.exportTxIds&&d.exportTxIds.length?d.exportTxIds:(d.exportTxId?[d.exportTxId]:[])).map(xid=>DB.txs.find(x=>x.id===xid)).filter(Boolean);
  let actions="";
  if(d.kind==="quote"){
   if(d.status==="draft")actions+='<button class="btn" onclick="setDocStatus(\''+d.id+'\',\'sent\')">Gửi khách</button>';
@@ -1321,7 +1322,7 @@ function docDetail(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
   childQuotes.map(q=>'<div style="font-size:13.5px;margin-top:6px">Báo giá lập từ đơn này: <b>'+esc(q.code)+"</b> · "+fmtMoney(docTotal(q))+' <button class="btn sm" onclick="quoteQuickView(\''+q.id+'\')">Xem</button></div>').join("")+
   '<div style="margin-top:8px"><button class="btn sm" onclick="convertAndOpen(\''+d.id+'\',\'quote\')">Lập báo giá từ đơn này</button></div>'+
   '<div class="section-title">Hóa đơn nội bộ</div>'+(invoices.length?invoices.map(inv=>'<div style="font-size:13.5px;margin-bottom:6px"><b>'+esc(inv.code)+"</b> · "+fmtDate(inv.date)+" · "+fmtMoney(docTotal(inv))+" "+docBadge(inv)+" "+docPayBadge(inv)+' <button class="btn sm" onclick="docDetail(\''+inv.id+'\')">Xem</button> <button class="btn sm" onclick="printDoc(\''+inv.id+'\')">In A5</button></div>').join(""):'<div style="font-size:13.5px;color:var(--muted)">Chưa xuất hóa đơn cho đơn này.</div>')+
-  (exportTx?'<div class="section-title">Phiếu xuất kho</div><div style="font-size:13.5px">Phiếu <b>'+esc(exportTx.code)+"</b> · "+txStatusBadge(exportTx.status)+" · chở hàng: "+(exportTx.status==="approved"?deliveryBadge(exportTx.deliveryStatus):"—")+' <button class="btn sm" onclick="closeModal();go(\'export\');setTimeout(()=>txDetail(\''+exportTx.id+'\'),50)">Mở phiếu</button></div>':""):"")+
+  (exportTxs.length?'<div class="section-title">Phiếu xuất kho</div>'+exportTxs.map(etx=>'<div style="font-size:13.5px">Phiếu <b>'+esc(etx.code)+"</b> · "+esc(whById(etx.warehouseId)?.name||"")+" · "+txStatusBadge(etx.status)+" · chở hàng: "+(etx.status==="approved"?deliveryBadge(etx.deliveryStatus):"—")+' <button class="btn sm" onclick="closeModal();go(\'export\');setTimeout(()=>txDetail(\''+etx.id+'\'),50)">Mở phiếu</button></div>').join(""):""):"")+
  (d.kind==="invoice"?'<div style="font-size:12.5px;color:var(--muted);margin-top:14px">Hóa đơn nội bộ — chỉ dùng trong quản lý nội bộ, không dùng để kê khai thuế (thuế kê khai trên Misa riêng).</div>':"")+
  '</div><div class="mfoot">'+actions+'<button class="btn" onclick="printDoc(\''+d.id+'\')">In '+(d.kind==="invoice"?"A5":"chứng từ")+'</button><button class="btn" onclick="closeModal()">Đóng</button></div>',true)}
 function convertAndOpen(id,target){const nd=convertDoc(id,target);if(nd){render();if(target==="invoice"){printDoc(nd.id)}else docDetail(nd.id)}}
@@ -1329,14 +1330,19 @@ function createExportFromOrder(id){const d=DB.docs.find(x=>x.id===id);
  if(d.exportTxId){toast("Đơn này đã có phiếu xuất.",true);return}
  if(!DB.warehouses.length){toast("Cần tạo kho hàng trước.",true);return}
  openModal(mHead("Tạo phiếu xuất kho từ đơn "+d.code)+'<form id="expForm"><div class="mbody"><div class="fgrid">'+
- '<div class="field"><label>Kho xuất *</label><select id="exf-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'"'+(w.id===d.warehouseId?" selected":"")+'>'+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>"+
  '<div class="field"><label>Ngày xuất</label><input id="exf-date" type="date" value="'+todayStr()+'"></div>'+
- '</div><p style="font-size:13px;color:var(--muted)">Phiếu xuất được tạo ở trạng thái <b>chờ duyệt</b> — duyệt phiếu ở mục Xuất kho thì mới trừ tồn, tính công nợ và theo dõi chở hàng.</p></div>'+
+ '</div><p style="font-size:13px;color:var(--muted)">Hệ thống <b>tự trừ hàng vào kho đang có hàng</b> — đơn gồm hàng của cả 2 kho sẽ tự tách thành 2 phiếu xuất, mỗi kho 1 phiếu. Phiếu xuất được tạo ở trạng thái <b>chờ duyệt</b> — duyệt phiếu ở mục Xuất kho thì mới trừ tồn, tính công nợ và theo dõi chở hàng.</p></div>'+
  '<div class="mfoot"><button type="button" class="btn" onclick="docDetail(\''+d.id+'\')">Quay lại</button><button class="btn primary" type="submit">Tạo phiếu xuất</button></div></form>');
  $("#expForm").addEventListener("submit",e=>{e.preventDefault();
-  const tx={id:uid(),code:nextCode("PX"),type:"export",status:"draft",date:$("#exf-date").value,warehouseId:$("#exf-wh").value,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:"",lines:d.lines.map(l=>({productId:l.productId,qty:l.qty,unit:l.unit,price:l.price}))};
-  DB.txs.unshift(tx);d.exportTxId=tx.id;if(d.status==="confirmed"||d.status==="draft")d.status="fulfilled";
-  logAct("Tạo phiếu xuất từ đơn hàng",d.code+" → "+tx.code);save();closeModal();render();toast("Đã tạo phiếu xuất "+tx.code+" (chờ duyệt).")})}
+  const sm=stockMap();const used={};const byWh={};
+  for(const l of d.lines){let need=Number(l.qty)||0;if(!l.productId||need<=0)continue;
+   for(const w of DB.warehouses){if(need<=0)break;const key=w.id+"|"+l.productId;const avail=Number(sm[key]||0)-(used[key]||0);if(avail<=0)continue;const take=Math.min(avail,need);(byWh[w.id]=byWh[w.id]||[]).push({productId:l.productId,qty:take,unit:l.unit,price:l.price});used[key]=(used[key]||0)+take;need-=take}
+   if(need>0){toast("Không đủ hàng cho "+(prodById(l.productId)?.name||"")+" — tổng kho còn thiếu "+fmtN(need)+".",true);return}}
+  const codes=[];d.exportTxIds=[];
+  Object.keys(byWh).forEach(whId=>{const tx={id:uid(),code:nextCode("PX"),type:"export",status:"draft",date:$("#exf-date").value,warehouseId:whId,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:"",lines:byWh[whId]};DB.txs.unshift(tx);codes.push(tx.code);d.exportTxIds.push(tx.id)});
+  d.exportTxId=d.exportTxIds[0]||"";
+  if(d.status==="confirmed"||d.status==="draft")d.status="fulfilled";
+  logAct("Tạo phiếu xuất từ đơn hàng",d.code+" → "+codes.join(", "));save();closeModal();render();toast("Đã tạo phiếu xuất "+codes.join(", ")+" (chờ duyệt).")})}
 /* ================= Debts ================= */
 /* ================= Công nợ kiểu Sapo: kỳ, đầu kỳ / thay đổi / cuối kỳ, sổ chi tiết từng khách ================= */
 let debtPreset="30",debtFrom="",debtTo="",debtQ="",debtSortDir=-1,debtDetailSide="",ledgerQ="",ledgerType="",ledgerFrom="",ledgerTo="";
@@ -1546,7 +1552,7 @@ function sheetHead(title,code,dateStr,bare){const s=DB.settings;
  return (bare?"":'<div class="co"><b>'+esc(s.company)+"</b>"+(s.address?"<br>"+esc(s.address):"")+(s.phone?"<br>Điện thoại: "+esc(s.phone):"")+(s.tax?" · MST: "+esc(s.tax):"")+"</div>")+
  '<h2>'+esc(title)+'</h2><div class="sub">Số: '+esc(code)+" &nbsp;·&nbsp; Ngày: "+fmtDate(dateStr)+"</div>"}
 function linesTable(lines){return "<table><thead><tr><th style=\"width:36px\">STT</th><th>Tên hàng hóa</th><th style=\"width:70px\">ĐVT</th><th style=\"width:80px\">Số lượng</th><th style=\"width:110px\">Đơn giá</th><th style=\"width:120px\">Thành tiền</th></tr></thead><tbody>"+
- lines.map((l,i)=>{const p=prodById(l.productId);return "<tr><td class=\"c\">"+(i+1)+"</td><td>"+esc(p?p.name:"")+"</td><td class=\"c\">"+esc(l.unit||"")+'</td><td class="r">'+fmtN(l.qty)+'</td><td class="r">'+fmtN(l.price)+'</td><td class="r">'+fmtN(l.qty*l.price)+"</td></tr>"}).join("")+"</tbody></table>"}
+ lines.map((l,i)=>{const p=prodById(l.productId);return "<tr><td class=\"c\">"+(i+1)+"</td><td>"+esc(p?p.name:"")+"</td><td class=\"c\">"+esc(l.unit||"")+'</td><td class="r">'+fmtN(l.qty)+'</td><td class="r">'+fmtM(l.price)+'</td><td class="r">'+fmtM(l.qty*l.price)+"</td></tr>"}).join("")+"</tbody></table>"}
 function signsHTML(a,b,c){return '<div class="signs"><div><b>'+a+'</b><div class="sp"></div>(Ký, họ tên)</div><div><b>'+b+'</b><div class="sp"></div>(Ký, họ tên)</div><div><b>'+c+'</b><div class="sp"></div>(Ký, họ tên)</div></div>'}
 function signs2HTML(a,b){return '<div class="signs"><div><b>'+a+'</b><div class="sp"></div>(Ký, họ tên)</div><div><b>'+b+'</b><div class="sp"></div>(Ký, họ tên)</div></div>'}
 function doPrint(){try{window.print()}catch(e){toast("Hãy dùng chức năng In của trình duyệt (Ctrl+P) để in chứng từ này.")}}
@@ -1556,14 +1562,14 @@ function printTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;const tot=tx
  '<div style="margin-bottom:8px">'+(t.type==="transfer"?"Kho đi: <b>"+esc(whById(t.warehouseId)?.name||"")+"</b> → Kho đến: <b>"+esc(whById(t.toWarehouseId)?.name||"")+"</b>":"Kho: <b>"+esc(whById(t.warehouseId)?.name||"")+"</b>")+
  (t.partnerId?" · Khách hàng: <b>"+esc(partnerById(t.partnerId)?.name||"")+"</b>":"")+(t.note?"<br>Ghi chú: "+esc(t.note):"")+"</div>"+
  linesTable(t.lines)+
- '<div style="text-align:right;margin-top:8px">Tổng tiền: <b>'+fmtN(tot)+" đ</b></div>"+
+ '<div style="text-align:right;margin-top:8px">Tổng tiền: <b>'+fmtM(tot)+" đ</b></div>"+
  '<div style="font-style:italic">Bằng chữ: '+esc(moneyWords(tot))+"</div>"+
  signsHTML("Người lập phiếu",t.type==="import"?"Người giao hàng":"Người nhận hàng","Thủ kho")+"</div>";
  doPrint()}
 function printPayTable(d){const pays=docPayments(d).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  if(!pays.length)return '<div style="margin-top:8px">Lịch sử thanh toán: <i>Chưa có lần thanh toán nào.</i></div>';
  return '<div style="margin-top:10px"><b>Lịch sử thanh toán</b> ('+pays.length+' lần)</div><table style="margin-top:4px"><thead><tr><th style="width:90px">Ngày trả</th><th style="width:130px">Số tiền (đ)</th><th>Hình thức</th><th>Ghi chú</th></tr></thead><tbody>'+
- pays.map(p=>'<tr><td class="c">'+fmtDate(p.date)+'</td><td class="r">'+fmtN(p.amount)+'</td><td>'+esc(payMethodLabel(p.method))+"</td><td>"+esc(p.note||"")+"</td></tr>").join("")+"</tbody></table>"}
+ pays.map(p=>'<tr><td class="c">'+fmtDate(p.date)+'</td><td class="r">'+fmtM(p.amount)+'</td><td>'+esc(payMethodLabel(p.method))+"</td><td>"+esc(p.note||"")+"</td></tr>").join("")+"</tbody></table>"}
 let docPaper={}; // per-doc A4/A5 choice
 function printDoc(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
  const isInv=d.kind==="invoice";const isOrder=d.kind==="order";const paper=docPaper[id]||(isInv?"A5":"A4");
@@ -1578,8 +1584,8 @@ function printDoc(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
  (isInv?"<br><i>Hóa đơn nội bộ — không dùng để kê khai thuế.</i>":"")+"</div>"+
  linesTable(d.lines)+
  (d.kind==="quote"
-  ? '<div style="text-align:right;margin-top:8px">'+((d.discount||0)>0?"Chiết khấu: <b>"+fmtN(d.discount)+" đ</b><br>":"")+'Tổng thanh toán: <b>'+fmtN(tot)+" đ</b></div>"
-  : '<div class="ptotals" style="text-align:right;margin-top:8px;line-height:1.65">'+((d.discount||0)>0?"Chiết khấu: <b>-"+fmtN(d.discount)+" đ</b><br>":"")+'Tổng tiền: <b>'+fmtN(tot)+' đ</b><br>Đã trả: <b>'+fmtN(docPaid(d))+' đ</b><br>Còn nợ: <b>'+fmtN(Math.max(0,tot-docPaid(d)))+" đ</b></div>"+(isOrder?"":printPayTable(d)))+
+  ? '<div style="text-align:right;margin-top:8px">'+((d.discount||0)>0?"Chiết khấu: <b>"+fmtM(d.discount)+" đ</b><br>":"")+'Tổng thanh toán: <b>'+fmtM(tot)+" đ</b></div>"
+  : '<div class="ptotals" style="text-align:right;margin-top:8px;line-height:1.65">'+((d.discount||0)>0?"Chiết khấu: <b>-"+fmtM(d.discount)+" đ</b><br>":"")+'Tổng tiền: <b>'+fmtM(tot)+' đ</b><br>Đã trả: <b>'+fmtM(docPaid(d))+' đ</b><br>Còn nợ: <b>'+fmtM(Math.max(0,tot-docPaid(d)))+" đ</b></div>"+(isOrder?"":printPayTable(d)))+
  (isOrder?"":'<div style="font-style:italic;margin-top:6px">Bằng chữ (tổng tiền): '+esc(moneyWords(tot))+"</div>")+
  vietqrBlock(d)+(isOrder?signs2HTML("Người lập","Khách hàng"):signsHTML("Người lập","Khách hàng","Giám đốc"))+
  '<div style="margin-top:14px;display:flex;gap:8px;justify-content:center" class="noprint"></div></div>'+
@@ -2143,14 +2149,13 @@ html[data-theme="dark"] .co-thumb{background:linear-gradient(135deg,#12314f,#0d3
 let coFilter="";
 let coWh="";
 function coGridRender(){const grid=document.getElementById("coGrid");if(!grid)return;
- const sel=document.getElementById("coWhSel");const wh=(sel&&sel.value)||coWh||(DB.warehouses.length?DB.warehouses[0].id:"");
  const q=fold(coFilter||"");
- if(!q){grid.innerHTML='<div style="color:var(--muted);font-size:13px;padding:12px">Gõ tên hoặc mã sản phẩm ở ô tìm kiếm phía trên — ví dụ gõ <b>DH</b> để hiện tất cả sản phẩm DH của kho đã chọn, rồi bấm vào dòng để thêm vào đơn.</div>';const n0=document.getElementById("coGridNote");if(n0)n0.textContent="Chưa hiện sản phẩm nào — gõ tìm kiếm để chọn hàng vào đơn.";return}
+ if(!q){grid.innerHTML='<div style="color:var(--muted);font-size:13px;padding:12px">Gõ tên hoặc mã sản phẩm ở ô tìm kiếm phía trên — ví dụ gõ <b>DH</b> để hiện tất cả sản phẩm DH, rồi bấm vào dòng để thêm vào đơn.</div>';const n0=document.getElementById("coGridNote");if(n0)n0.textContent="Chưa hiện sản phẩm nào — gõ tìm kiếm để chọn hàng vào đơn.";return}
  const sm=stockMap();
  const list0=allProducts().filter(p=>nameMatch(p.name,coFilter)||fold(p.code||"").includes(q)||fold(p.alias||"").includes(q));
  const total=list0.length;const list=list0.slice(0,500);
- grid.innerHTML=list.map(p=>{const st=Number(sm[wh+"|"+p.id]||0);const out=st<=0;
-  return '<div class="co-item'+(out?" out":"")+'" onclick="coAdd(\''+p.id+'\')"><div class="co-item-main"><div class="co-item-name">'+esc(p.name)+'</div><div class="co-item-sub">'+esc(p.code||"")+' · '+esc(p.unit||"")+' · '+esc(pSub(p))+'</div></div><div class="co-item-right"><div class="co-item-price">'+fmtMoney(p.price)+'</div><div class="co-item-stock">'+(out?"Hết hàng ở kho này":"Có thể bán: <b>"+fmtN(st)+"</b>")+'</div></div></div>'}).join("")
+ grid.innerHTML=list.map(p=>{const st=DB.warehouses.reduce((a,w)=>a+Number(sm[w.id+"|"+p.id]||0),0);const out=st<=0;
+  return '<div class="co-item'+(out?" out":"")+'" onclick="coAdd(\''+p.id+'\')"><div class="co-item-main"><div class="co-item-name">'+esc(p.name)+'</div><div class="co-item-sub">'+esc(p.code||"")+' · '+esc(p.unit||"")+' · '+esc(pSub(p))+'</div></div><div class="co-item-right"><div class="co-item-price">'+fmtMoney(p.price)+'</div><div class="co-item-stock">'+(out?"Hết hàng":"Có thể bán: <b>"+fmtN(st)+"</b>")+'</div></div></div>'}).join("")
   ||'<div style="color:var(--muted);font-size:13px;padding:12px">Không tìm thấy sản phẩm nào khớp — thử gõ tên/mã khác.</div>';
  const note=document.getElementById("coGridNote");if(note)note.textContent="Đang hiện "+list.length+" / "+total+" sản phẩm · Bấm vào 1 dòng để thêm vào đơn, bấm tiếp để cộng thêm 1."}
 function coAdd(pid){const p=prodById(pid);if(!p)return;
@@ -2162,7 +2167,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  const openQuotes=DB.docs.filter(x=>x.kind==="quote"&&["draft","sent","accepted"].includes(x.status));
  r.innerHTML='<form id="docForm"><input type="hidden" id="docf-kind" value="order"><div class="co-layout">'
  +'<div class="co-main">'
- +'<div class="card co-sec"><div class="co-sec-t">🧺 Chọn hàng vào đơn</div><div class="field" style="margin-bottom:10px"><label>Kho xuất hàng</label><select id="coWhSel" onchange="coWh=this.value;coGridRender();refreshLineStocks(\'sales\')">'+DB.warehouses.map(w=>'<option value="'+w.id+'"'+(w.id===coWh?' selected':'')+'>'+esc(w.code+" — "+w.name)+'</option>').join("")+'</select></div><div style="margin-bottom:10px">'+comboHTML("co-add","","Gõ mã hoặc tên sản phẩm để tìm nhanh…","product")+'</div><div class="co-list" id="coGrid"></div><div class="co-note" id="coGridNote"></div></div>'
+ +'<div class="card co-sec"><div class="co-sec-t">🧺 Chọn hàng vào đơn</div><div style="margin-bottom:10px">'+comboHTML("co-add","","Gõ mã hoặc tên sản phẩm để tìm nhanh…","product")+'</div><div class="co-list" id="coGrid"></div><div class="co-note" id="coGridNote"></div></div>'
  +'<div class="card co-sec co-lines-card"><div class="co-sec-t">📋 Dòng hàng trong đơn</div><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá bán</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div><button type="button" class="btn sm" style="margin-top:10px" onclick="addLine(\'sales\')">+ Thêm dòng trống</button>'
  +'<div class="totals"><div class="trow"><span>Cộng tiền hàng:</span><span id="formTotal">0 đ</span></div><div class="trow grand"><span>Tổng thanh toán:</span><span id="docGrand">0 đ</span></div></div></div>'
  +'</div>'
@@ -2232,11 +2237,11 @@ function shareDocZalo(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
  const cust=partnerById(d.partnerId);const isQ=d.kind==="quote";const tot=docTotal(d);
  const L=[];L.push((isQ?"BẢNG BÁO GIÁ ":"HOÁ ĐƠN BÁN HÀNG ")+d.code+" — "+(DB.settings.company||"Bao Bì & Đồ Dùng 1 Lần"));
  L.push("Khách: "+(cust?.name||"Khách lẻ")+" · Ngày: "+fmtDate(d.date));
- d.lines.forEach((l,i)=>{const p=prodById(l.productId);L.push((i+1)+". "+(p?p.name:"")+" — "+(l.unit||p?.unit||"")+" × "+fmtN(l.qty)+" × "+fmtN(l.price)+"đ = "+fmtN(l.qty*l.price)+"đ")});
- if((d.discount||0)>0)L.push("Chiết khấu: -"+fmtN(d.discount)+"đ");
- L.push("Tổng cộng: "+fmtN(tot)+"đ");
+ d.lines.forEach((l,i)=>{const p=prodById(l.productId);L.push((i+1)+". "+(p?p.name:"")+" — "+(l.unit||p?.unit||"")+" × "+fmtN(l.qty)+" × "+fmtM(l.price)+"đ = "+fmtM(l.qty*l.price)+"đ")});
+ if((d.discount||0)>0)L.push("Chiết khấu: -"+fmtM(d.discount)+"đ");
+ L.push("Tổng cộng: "+fmtM(tot)+"đ");
  if(isQ)L.push("Báo giá có hiệu lực "+(d.validUntil?("đến "+fmtDate(d.validUntil)):"trong 7 ngày")+".");
- else{const pd=Math.min(tot,docPaid(d));L.push("Đã thu: "+fmtN(pd)+"đ · Còn nợ: "+fmtN(Math.max(0,tot-pd))+"đ")}
+ else{const pd=Math.min(tot,docPaid(d));L.push("Đã thu: "+fmtM(pd)+"đ · Còn nợ: "+fmtM(Math.max(0,tot-pd))+"đ")}
  if(d.note)L.push("Ghi chú: "+d.note);
  const txt=L.join("\n");
  const done=()=>{const sdt=(cust?.phone||"").replace(/[^0-9]/g,"");if(sdt)window.open("https://zalo.me/"+sdt,"_blank");toast("Đã chép nội dung "+(isQ?"báo giá":"hóa đơn")+" — mở Zalo của khách, dán vào rồi gửi.")};
@@ -2258,7 +2263,7 @@ function vietqrBlock(d){if(d.kind!=="invoice")return "";
  if(!bin||!acc)return "";
  const debt=Math.max(0,docTotal(d)-docPaid(d));if(debt<=0)return "";
  const url="https://img.vietqr.io/image/"+bin+"-"+encodeURIComponent(acc)+"-compact.svg?amount="+debt+"&addInfo="+encodeURIComponent("Thanh toan "+d.code)+"&accountName="+encodeURIComponent(name);
- return '<div style="margin-top:12px;text-align:center;border:1px solid #cbd5e1;border-radius:10px;padding:10px"><div style="font-weight:700;font-size:13px">QUÉT MÃ VIETQR ĐỂ THANH TOÁN</div><img src="'+url+'" alt="VietQR" style="width:150px;height:auto;margin:6px auto;display:block"><div style="font-size:12px;line-height:1.6">'+esc(bankLabel(bin))+" · STK: <b>"+esc(acc)+"</b>"+(name?"<br>Chủ tài khoản: <b>"+esc(name)+"</b>":"")+"<br>Số tiền: <b>"+fmtN(debt)+" đ</b> · Nội dung: <b>Thanh toan "+esc(d.code)+"</b></div></div>"}
+ return '<div style="margin-top:12px;text-align:center;border:1px solid #cbd5e1;border-radius:10px;padding:10px"><div style="font-weight:700;font-size:13px">QUÉT MÃ VIETQR ĐỂ THANH TOÁN</div><img src="'+url+'" alt="VietQR" style="width:150px;height:auto;margin:6px auto;display:block"><div style="font-size:12px;line-height:1.6">'+esc(bankLabel(bin))+" · STK: <b>"+esc(acc)+"</b>"+(name?"<br>Chủ tài khoản: <b>"+esc(name)+"</b>":"")+"<br>Số tiền: <b>"+fmtM(debt)+" đ</b> · Nội dung: <b>Thanh toan "+esc(d.code)+"</b></div></div>"}
 
 </script>
 <script>
