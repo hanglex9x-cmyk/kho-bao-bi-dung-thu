@@ -256,6 +256,7 @@ const fmtMoney=n=>fmtN(n)+" đ";
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const fmtDate=s=>{if(!s)return "—";const p=String(s).slice(0,10).split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:s};
 const fold=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/g,"d").replace(/Đ/g,"D");
+function nameMatch(t,q){const a=fold(t),b=fold(q);if(!b)return true;if(a.includes(b))return true;const as=a.replace(/\s+/g,""),bs=b.replace(/\s+/g,"");if(bs&&as.includes(bs))return true;const toks=b.split(/\s+/).filter(Boolean);return toks.length>1&&toks.every(tk=>a.includes(tk))};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function toast(msg,err){const t=document.createElement("div");t.className="toast"+(err?" err":"");t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
 const ONES=["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
@@ -390,9 +391,9 @@ function comboInput(inp,kind){const box=inp.parentElement.querySelector(".sugges
    .map(p=>({pick:p.id,main:p.name,sub:p.code+(p.phone?" · "+p.phone:"")}));}
  else if(kind==="partnerAny"){items=DB.partners.filter(p=>!q||fold(p.name).includes(q)||fold(p.code).includes(q)||fold(p.phone).includes(q)).slice(0,9)
    .map(p=>({pick:p.id,main:p.name,sub:p.code+(p.phone?" · "+p.phone:"")}));}
- else if(kind==="product"){items=allProducts().filter(p=>!q||fold(p.name).includes(q)||fold(p.code).includes(q)).slice(0,9)
+ else if(kind==="product"){items=allProducts().filter(p=>!q||nameMatch(p.name,inp.value)||fold(p.code).includes(q)).slice(0,15)
    .map(p=>({pick:p.id,main:p.name,sub:p.code+" · "+p.unit+" · "+fmtMoney(kind==="productCost"?p.cost:p.price)}));}
- else if(kind==="productCost"){items=allProducts().filter(p=>!q||fold(p.name).includes(q)||fold(p.code).includes(q)).slice(0,9)
+ else if(kind==="productCost"){items=allProducts().filter(p=>!q||nameMatch(p.name,inp.value)||fold(p.code).includes(q)).slice(0,15)
    .map(p=>({pick:p.id,main:p.name,sub:p.code+" · "+p.unit+" · "+fmtMoney(p.cost)}));}
  if(!items.length){box.hidden=true;comboCtx=null;return}
  box.innerHTML=items.map((it,i)=>'<button type="button" data-i="'+i+'"><span class="sc">'+esc(it.main)+'</span><span class="sm">'+esc(it.sub)+"</span></button>").join("");
@@ -476,7 +477,7 @@ function txStatusBadge(s){return s==="approved"?'<span class="badge b-green">Đ�
 /* ================= Products ================= */
 let prodQ="",prodBig="",prodSub="";
 function vProducts(r){const subs=subGroupsOf(prodBig);
- let rows=allProducts().filter(p=>(!prodBig||pBig(p)===prodBig)&&(!prodSub||pSub(p)===prodSub)&&(!prodQ||fold(p.name).includes(fold(prodQ))||fold(p.code).includes(fold(prodQ))));
+ let rows=allProducts().filter(p=>(!prodBig||pBig(p)===prodBig)&&(!prodSub||pSub(p)===prodSub)&&(!prodQ||nameMatch(p.name,prodQ)||fold(p.code).includes(fold(prodQ))));
  const sm=stockMap();const pg=paginate("prod",rows,20);
  r.innerHTML='<div class="card"><div class="chead">Hàng hóa <span class="badge b-gray">'+rows.length+' sản phẩm</span><span style="flex:1"></span><button class="btn sm" onclick="stockAdjustForm()">Chỉnh sửa tồn kho</button> <button class="btn primary sm" onclick="productForm()">+ Thêm sản phẩm</button></div><div class="cbody">'+
  '<div class="toolbar"><div class="grow"><input id="prodSearch" placeholder="Tìm theo tên hoặc mã sản phẩm…" value="'+esc(prodQ)+'"></div>'+
@@ -1328,7 +1329,7 @@ function vDebts(r){const per=debtPeriodRange();
  DB.partners.forEach(p=>{partnerSides(p).forEach(side=>{const s=debtSummary(p.id,side,per.from,per.to);
   if(side==="receivable")totRec+=s.close;else totPay+=s.close;
   if(s.open!==0||s.change!==0||s.close!==0)rows.push({p,side,s})})});
- const shown=rows.filter(x=>!debtQ||fold(x.p.name).includes(fold(debtQ))||fold(x.p.phone||"").includes(fold(debtQ))||fold(x.p.code).includes(fold(debtQ)));
+ const shown=rows.filter(x=>!debtQ||nameMatch(x.p.name,debtQ)||fold(x.p.phone||"").includes(fold(debtQ))||fold(x.p.code).includes(fold(debtQ)));
  shown.sort((a,b)=>(a.s.close-b.s.close)*debtSortDir);
  const pg=paginate("debt",shown,20);
  const card=(l,v,c)=>'<div class="card stat '+(c||"")+'"><div class="sl">'+l+'</div><div class="sv">'+v+'</div><div class="ss">Cuối kỳ · '+esc(per.label)+"</div></div>";
@@ -2089,8 +2090,8 @@ let coFilter="";
 function coGridRender(){const grid=document.getElementById("coGrid");if(!grid)return;
  const q=fold(coFilter||"");
  if(!q){grid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:13px;padding:10px">Gõ tên hoặc mã sản phẩm ở ô tìm kiếm phía trên — sản phẩm khớp sẽ hiện ở đây để bấm chọn vào đơn.</div>';const n0=document.getElementById("coGridNote");if(n0)n0.textContent="Chưa hiện sản phẩm nào — gõ tìm kiếm để chọn hàng vào đơn.";return}
- const list0=allProducts().filter(p=>!q||fold(p.name).includes(q)||fold(p.code||"").includes(q)||fold(p.alias||"").includes(q));
- const total=list0.length;const list=list0.slice(0,60);
+ const list0=allProducts().filter(p=>!q||nameMatch(p.name,coFilter)||fold(p.code||"").includes(q)||fold(p.alias||"").includes(q));
+ const total=list0.length;const list=list0.slice(0,300);
  grid.innerHTML=list.map(p=>{const st=totalStockOf(p.id);const out=st<=0;
   return '<div class="co-card'+(out?" out":"")+'" onclick="coAdd(\''+p.id+'\')"><div class="co-thumb">'+esc((p.name||"?").trim().charAt(0).toUpperCase())+'</div><div class="co-nm">'+esc(p.name)+'</div><div class="co-cd">'+esc(p.code||"")+'</div><div class="co-row"><span class="co-pr">'+fmtMoney(p.price)+'</span><span class="co-badge'+(out?" out":"")+'">'+(out?"Hết hàng":"Còn "+fmtN(st)+" "+esc(p.unit||""))+'</span></div></div>'}).join("")
   ||'<div style="grid-column:1/-1;color:var(--muted);font-size:13px;padding:10px">Không tìm thấy sản phẩm nào khớp — thử gõ tên/mã khác.</div>';
