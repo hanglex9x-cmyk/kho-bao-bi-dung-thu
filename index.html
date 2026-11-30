@@ -1320,7 +1320,10 @@ function docDetail(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
   if(d.status==="draft")actions+='<button class="btn primary" onclick="setDocStatus(\''+d.id+'\',\'confirmed\')">Xác nhận đơn</button>';
   if(["draft","confirmed"].includes(d.status)&&!d.exportTxId)actions+='<button class="btn" onclick="createExportFromOrder(\''+d.id+'\')">Tạo phiếu xuất kho</button>';
   if(["draft","confirmed"].includes(d.status)&&!invoices.some(i=>i.status!=="cancelled"))actions+='<button class="btn" onclick="convertAndOpen(\''+d.id+'\',\'invoice\')">Xuất hóa đơn nội bộ</button>';
-  if(d.status!=="cancelled"&&d.status!=="fulfilled")actions+='<button class="btn" onclick="setDocStatus(\''+d.id+'\',\'cancelled\')">Hủy đơn</button>'}
+  if(d.status!=="cancelled"&&d.status!=="fulfilled")actions+='<button class="btn" onclick="setDocStatus(\''+d.id+'\',\'cancelled\')">Hủy đơn</button>';
+  const _apTxs=exportTxs.filter(t=>t.status==="approved");
+  if(_apTxs.length&&_apTxs.some(t=>t.deliveryStatus!=="delivered"))actions+='<button class="btn primary" onclick="confirmOrderDelivered(\''+d.id+'\')">Xác nhận đã giao hàng</button>';
+  else if(exportTxs.length&&!_apTxs.length)actions+='<span style="font-size:12.5px;color:var(--muted)">Phiếu xuất đang chờ duyệt — vào mục Xuất kho duyệt phiếu trước, rồi quay lại đây bấm "Xác nhận đã giao hàng".</span>'}
  openModal(mHead(docKindLabel(d.kind)+" "+d.code)+'<div class="mbody">'+
  '<div class="kv"><div><div class="k">Ngày</div><div class="v">'+fmtDate(d.date)+'</div></div>'+
  (d.kind==="quote"?'<div><div class="k">Hiệu lực đến</div><div class="v">'+fmtDate(d.validUntil)+"</div></div>":"")+
@@ -1638,6 +1641,11 @@ function orderDelivery(d){
  if(ds==="shipping")return{k:"shipping",label:"Đang giao",cls:"b-blue"};
  return{k:"pending",label:"Chưa giao",cls:"b-red"};
 }
+function confirmOrderDelivered(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
+ const txs=(d.exportTxIds&&d.exportTxIds.length?d.exportTxIds:(d.exportTxId?[d.exportTxId]:[])).map(x=>DB.txs.find(t=>t.id===x)).filter(t=>t&&t.status==="approved"&&t.deliveryStatus!=="delivered");
+ if(!txs.length){toast("Chưa có phiếu xuất đã duyệt để xác nhận giao hàng.",true);return}
+ txs.forEach(t=>{t.deliveryStatus="delivered";if(!t.deliveredAt)t.deliveredAt=todayStr()});
+ logAct("Xác nhận đã giao hàng",d.code);save();docDetail(id);toast("Đã xác nhận giao hàng cho đơn "+d.code)}
 function orderDeliveryBadge(d){const od=orderDelivery(d);return od?'<span class="badge '+od.cls+'">'+od.label+"</span>":"—"}
 
 /* ---------- Thu chi: unified cash ledger ---------- */
