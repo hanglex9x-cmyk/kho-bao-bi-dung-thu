@@ -856,7 +856,7 @@ function toast(m){const t=document.getElementById('toast');t.textContent=m;t.cla
 function resetDemo(){localStorage.removeItem(KEY);D=seed();save();renderAll();toast('Đã đặt lại dữ liệu mẫu ban đầu')}
 
 /* nav */
-const TITLES={baocao:['Báo cáo tổng hợp','Toàn cảnh kinh doanh tháng 11/2026'],banhang:['Bán hàng – Doanh thu','Đơn hàng và doanh thu bán bao bì'],thuchi:['Thu chi – Công nợ','Sổ thu chi và công nợ khách hàng / nhà cung cấp'],kho:['Nhập xuất tồn kho','240 mặt hàng · danh sách kho phiên bản sản phẩm 30/11/2026 (file mới)'],chamcong:['Chấm công – Tính lương','Bảng công và bảng lương tháng 11/2026'],congviec:['Theo dõi công việc','Việc được giao, tiến độ và hạn hoàn thành']};
+const TITLES={baocao:['Báo cáo tổng hợp','Toàn cảnh kinh doanh tháng 11/2026'],banhang:['Bán hàng – Doanh thu','Đơn hàng và doanh thu bán bao bì'],thuchi:['Thu chi – Công nợ','Sổ thu chi và công nợ khách hàng / nhà cung cấp'],kho:['Nhập xuất tồn kho','469 mặt hàng · gộp 2 danh sách kho 30/11/2026 theo tồn thực tế'],chamcong:['Chấm công – Tính lương','Bảng công và bảng lương tháng 11/2026'],congviec:['Theo dõi công việc','Việc được giao, tiến độ và hạn hoàn thành']};
 function toggleSide(force){
  const sb=document.getElementById('sidebar'),ov=document.getElementById('overlay');
  const open=typeof force==='boolean'?force:!sb.classList.contains('open');
