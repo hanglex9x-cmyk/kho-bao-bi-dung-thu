@@ -253,6 +253,7 @@ html,body{overflow-x:hidden;overscroll-behavior:none}
         <button type="button" id="togglePw">Hiện</button>
       </div>
     </div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin:2px 0 10px;cursor:pointer"><input type="checkbox" id="loginRemember" checked style="width:17px;height:17px;flex:none"> Ghi nhớ đăng nhập trên máy này — mở lên là vào thẳng để bán hàng</label>
     <div id="loginErr" style="color:#dc2626;font-size:13px;min-height:18px;margin-bottom:6px"></div>
     <button class="btn primary" type="submit" style="width:100%;justify-content:center;padding:10px">Đăng nhập</button>
     <div class="demo-note">Tài khoản: <b>admin</b> / <b>1234</b>. Dữ liệu lưu trên chính máy này (trình duyệt), nạp sẵn danh mục sản phẩm + khách hàng từ file của shop.</div>
@@ -488,11 +489,13 @@ function updateLowBadge(){const sm=stockMap();let low=0;const seen={};
  Object.keys(sm).forEach(k=>{const pid=k.split("|")[1];if(seen[pid])return;seen[pid]=1});
  allProducts().forEach(p=>{if(Number(p.min)>0){let tot=0;DB.warehouses.forEach(w=>tot+=sm[w.id+"|"+p.id]||0);if(tot<=Number(p.min))low++}});
  $("#lowStockBadge").innerHTML=low?'<span class="badge b-amber" title="Sản phẩm sắp hết / hết hàng">⚠ '+low+' SP sắp hết</span>':""}
+const SESS_KEY="ql_ban_hang_baobi_sess";
+function enterApp(user){SESSION=user;$("#login").style.display="none";$("#app").style.display="block";$("#footUser").textContent=user.name;buildNav();render()}
 function doLogin(e){e.preventDefault();const u=$("#loginUser").value.trim().toLowerCase().replace(/\s+/g,""),p=$("#loginPass").value;
  const user=DB.users.find(x=>x.username.toLowerCase()===u&&x.password===p);
  if(!user){$("#loginErr").textContent="Sai tên đăng nhập hoặc mật khẩu.";return}
- SESSION=user;$("#login").style.display="none";$("#app").style.display="block";$("#footUser").textContent=user.name;buildNav();render()}
-function doLogout(){SESSION=null;$("#app").style.display="none";$("#login").style.display="flex"}
+ if($("#loginRemember")&&$("#loginRemember").checked){try{localStorage.setItem(SESS_KEY,user.id)}catch(e){}}enterApp(user)}
+function doLogout(){try{localStorage.removeItem(SESS_KEY)}catch(e){}SESSION=null;$("#app").style.display="none";$("#login").style.display="flex"}
 /* ================= Dashboard ================= */
 function vDashboard(r){const sm=stockMap();let stockVal=0,stockQty=0;
  allProducts().forEach(p=>{let q=0;DB.warehouses.forEach(w=>q+=sm[w.id+"|"+p.id]||0);stockQty+=q;stockVal+=q*(Number(p.cost)||0)});
@@ -1600,6 +1603,7 @@ function init(){
   $("#loginForm").addEventListener("submit",doLogin);
   $("#togglePw").addEventListener("click",()=>{const p=$("#loginPass");const show=p.type==="password";p.type=show?"text":"password";$("#togglePw").textContent=show?"Ẩn":"Hiện"});
   $("#logoutBtn").addEventListener("click",doLogout);
+  try{const sid=localStorage.getItem(SESS_KEY);if(sid){const u2=DB.users.find(x=>x.id===sid);if(u2)enterApp(u2)}}catch(e){}
   $("#menuBtn").addEventListener("click",()=>{const sb=$("#sidebar");const open=sb.classList.toggle("open");$("#overlay").hidden=!open});
   $("#overlay").addEventListener("click",()=>{$("#sidebar").classList.remove("open");$("#overlay").hidden=true});
   $("#themeBtn").addEventListener("click",()=>{DB.theme=DB.theme==="dark"?"light":"dark";save();applyTheme()});
