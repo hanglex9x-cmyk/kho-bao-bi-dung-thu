@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
@@ -149,7 +149,7 @@ tr.line-over td{background:rgba(239,68,68,.07)}
 @media print{
   body>*{display:none !important}
   body>#printArea{display:block !important}
-  #printArea{color:#000;background:#fff;font-size:12px}
+  #printArea{color:#000;background:#fff;font-size:13px}
   #printArea .print-controls{display:none !important}
 }
 .sheet{font-family:'Times New Roman',Times,serif;color:#000;padding:6px}
@@ -162,13 +162,14 @@ tr.line-over td{background:rgba(239,68,68,.07)}
 .sheet .r{text-align:right}.sheet .c{text-align:center}
 .sheet .signs{display:flex;justify-content:space-between;margin-top:22px;text-align:center;font-size:12px;gap:8px}
 .sheet .signs div{flex:1}.sheet .signs .sp{height:64px}
-.sheet.a5{font-size:12px}
-.sheet.a5 h2{font-size:16px}
-.sheet.a5 .sub{font-size:12px}
-.sheet.a5 table{font-size:12px}
-.sheet.a5 th,.sheet.a5 td{padding:4px 5px}
+.sheet.a5{font-size:13px}
+.sheet.a5 h2{font-size:17px}
+.sheet.a5 .sub{font-size:12.5px}
+.sheet.a5 table{font-size:13px}
+.sheet.a5 th,.sheet.a5 td{padding:5px 6px}
 .sheet.a5 td.r{font-weight:700}
-.sheet.a5 .signs{font-size:11.5px}
+.sheet.a5 .ptotals{font-size:14.5px;line-height:1.7}
+.sheet.a5 .signs{font-size:12px}
 .sheet.a5 .signs .sp{height:44px}
 /* Bản in Đơn đặt hàng: tăng cỡ chữ toàn bản, các ô giá to và đậm hơn cho dễ đọc */
 .sheet.big{font-size:14px}
@@ -189,6 +190,34 @@ tr.line-over td{background:rgba(239,68,68,.07)}
   .tbl-wrap{overflow-x:auto}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+/* ===== Mobile gon gang, co dinh + khoa zoom (30/11) ===== */
+*{touch-action:manipulation}
+html,body{overflow-x:hidden;overscroll-behavior:none}
+@media (max-width:900px){
+ *,*::before,*::after{box-sizing:border-box}
+ input,select,textarea{font-size:16px !important}
+ .lines-tbl{min-width:560px}
+ .content{padding:10px}
+ .topbar{padding:6px 10px}
+ .btn{min-height:40px;padding:8px 13px}
+ .btn.sm{min-height:34px;padding:6px 10px}
+ .tbl{font-size:12.5px}
+ .tbl th,.tbl td{padding:6px 7px}
+.co-layout{gap:12px;grid-template-columns:minmax(0,1fr)}
+ .co-main,.co-sec,.co-side{min-width:0}
+ .tbl-wrap{max-width:100%}
+ .co-sec{padding:12px}
+ .co-sec-t{font-size:14.5px;margin-bottom:10px}
+ .co-list{max-height:44vh}
+ .co-item{padding:8px 10px;gap:8px}
+ .co-item-name{font-size:13.5px}
+ .co-item-sub{font-size:11.5px}
+ .co-item-price{font-size:13.5px}
+ .co-item-stock{font-size:11.5px}
+ .lines-tbl th,.lines-tbl td{padding:6px 5px;font-size:12.5px}
+ .co-sticky{position:static}
+ .totals{font-size:13.5px}
+}
 </style>
 </head>
 <body>
@@ -2206,6 +2235,12 @@ function vietqrBlock(d){if(d.kind!=="invoice")return "";
  const url="https://img.vietqr.io/image/"+bin+"-"+encodeURIComponent(acc)+"-compact.svg?amount="+debt+"&addInfo="+encodeURIComponent("Thanh toan "+d.code)+"&accountName="+encodeURIComponent(name);
  return '<div style="margin-top:12px;text-align:center;border:1px solid #cbd5e1;border-radius:10px;padding:10px"><div style="font-weight:700;font-size:13px">QUÉT MÃ VIETQR ĐỂ THANH TOÁN</div><img src="'+url+'" alt="VietQR" style="width:150px;height:auto;margin:6px auto;display:block"><div style="font-size:12px;line-height:1.6">'+esc(bankLabel(bin))+" · STK: <b>"+esc(acc)+"</b>"+(name?"<br>Chủ tài khoản: <b>"+esc(name)+"</b>":"")+"<br>Số tiền: <b>"+fmtN(debt)+" đ</b> · Nội dung: <b>Thanh toan "+esc(d.code)+"</b></div></div>"}
 
+</script>
+<script>
+/* Khoa zoom tren mobile: pinch + double-tap (khong chan cham binh thuong) */
+document.addEventListener('gesturestart',function(e){e.preventDefault()});
+document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',function(e){e.preventDefault()});
 </script>
 </body>
 </html>
