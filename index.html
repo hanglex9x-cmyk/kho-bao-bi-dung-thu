@@ -2086,6 +2086,7 @@ html[data-theme="dark"] .co-thumb{background:linear-gradient(135deg,#12314f,#0d3
 let coFilter="";
 function coGridRender(){const grid=document.getElementById("coGrid");if(!grid)return;
  const q=fold(coFilter||"");
+ if(!q){grid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:13px;padding:10px">Gõ tên hoặc mã sản phẩm ở ô tìm kiếm phía trên — sản phẩm khớp sẽ hiện ở đây để bấm chọn vào đơn.</div>';const n0=document.getElementById("coGridNote");if(n0)n0.textContent="Chưa hiện sản phẩm nào — gõ tìm kiếm để chọn hàng vào đơn.";return}
  const list0=allProducts().filter(p=>!q||fold(p.name).includes(q)||fold(p.code||"").includes(q)||fold(p.alias||"").includes(q));
  const total=list0.length;const list=list0.slice(0,60);
  grid.innerHTML=list.map(p=>{const st=totalStockOf(p.id);const out=st<=0;
