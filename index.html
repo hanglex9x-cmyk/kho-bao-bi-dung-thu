@@ -1207,7 +1207,7 @@ function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===
  const base=d||srcQuote||null;
  formLines=base?base.lines.map(l=>Object.assign({},l,{name:prodById(l.productId)?.name||""})):[{productId:"",name:"",qty:"",unit:"",price:""}];
  const openQuotes=DB.docs.filter(x=>x.kind==="quote"&&["draft","sent","accepted"].includes(x.status));
- openModal(mHead((d?"Sửa ":"Tạo ")+(kind==="order"?"đơn hàng mới":"báo giá mới"))+'<form id="docForm"><input type="hidden" id="docf-kind" value="'+kind+'"><div class="mbody">'+
+ openModal(mHead((d?"Sửa ":"Tạo ")+(kind==="order"?(d?"đơn hàng":"đơn hàng mới"):(d?"báo giá":"báo giá mới")))+'<form id="docForm"><input type="hidden" id="docf-kind" value="'+kind+'"><div class="mbody">'+
  (!d&&kind==="order"?'<div class="card" style="box-shadow:none;margin-bottom:12px"><div class="cbody" style="padding:12px"><div class="field"><label>Tạo đơn từ báo giá (không bắt buộc)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="docQuoteSel" style="flex:1;min-width:220px"><option value="">— Không chọn báo giá —</option>'+openQuotes.map(q=>'<option value="'+q.id+'" '+(srcQuote&&srcQuote.id===q.id?"selected":"")+">"+esc(q.code+" · "+(partnerById(q.partnerId)?.name||"Khách lẻ")+" · "+fmtMoney(docTotal(q)))+"</option>").join("")+'</select><button type="button" class="btn" id="viewQuoteBtn" '+(srcQuote?"":"disabled")+'>Xem báo giá</button></div><div class="hint" style="font-size:11.5px;color:var(--muted);margin-top:4px">Chọn báo giá để nạp sẵn khách, chiết khấu và dòng hàng.</div></div></div></div>':"")+
  '<div class="fgrid">'+
  '<div class="field"><label>Ngày *</label><input id="docf-date" type="date" value="'+(d?d.date:todayStr())+'" required></div>'+
