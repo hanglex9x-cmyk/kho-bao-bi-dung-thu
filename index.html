@@ -152,7 +152,7 @@ details.addbox .in{padding:0 14px 14px}
         <div class="bars" id="chart7"></div>
       </div>
       <div class="card">
-        <h3>Top 5 sản phẩm bán chạy</h3>
+        <h3>Top 5 giá trị tồn kho cao nhất</h3>
         <div id="topsp"></div>
       </div>
     </div>
@@ -251,7 +251,7 @@ details.addbox .in{padding:0 14px 14px}
       </div>
     </details>
     <div class="card"><h3>Tồn kho hiện tại <span class="r">Bấm + Nhập / − Xuất để thử</span></h3>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select id="fltNhom" onchange="renderAll()" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"><option value="">Tất cả nhóm hàng</option></select><span class="mut" style="align-self:center">Mã SP chuẩn: [Nhóm]–[Chất liệu]–[Quy cách] · VD: TN-PE-2030 = Túi Nilon – PE – 20×30</span></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><input id="fltQ" oninput="renderAll()" placeholder="🔎 Tìm theo tên hoặc mã SP…" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;flex:1;min-width:180px"><select id="fltNhom" onchange="renderAll()" style="border:1.5px solid var(--line);border-radius:10px;padding:8px 10px"><option value="">Tất cả nhóm hàng</option></select><span class="mut" style="align-self:center">Mã SP chuẩn: [Nhóm]–[Chất liệu]–[Quy cách] · VD: TN-PE-2030 = Túi Nilon – PE – 20×30</span></div>
     <div class="ox"><table class="tbl" id="tblKho"></table></div></div>
     <div class="card"><h3>Phiếu nhập / xuất gần đây</h3><div class="ox"><table class="tbl" id="tblPhieu"></table></div></div>
   </section>
@@ -317,53 +317,274 @@ details.addbox .in{padding:0 14px 14px}
 <div class="toast" id="toast"></div>
 
 <script>
-const KEY='kbb_demo_v4';
+const KEY='kbb_demo_v5';
 const seed=()=>({
  sp:[
-  {ma:'TN-PE-1520',ten:'Túi nilon PE 15×20',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:34000,gia:39000,ton:620,min:200,ban:890},
-  {ma:'TN-PE-2030',ten:'Túi nilon PE 20×30',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:42000,ton:850,min:200,ban:1240},
-  {ma:'TN-PE-2436',ten:'Túi nilon PE 24×36',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:42000,ton:480,min:200,ban:760},
-  {ma:'TN-PE-3050',ten:'Túi nilon PE 30×50',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:43000,ton:390,min:150,ban:540},
-  {ma:'TN-HD-2842',ten:'Túi HDPE đựng hàng 28×42',nhom:'Túi nilon',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:34000,ton:300,min:100,ban:410},
-  {ma:'TN-ZIP-1015',ten:'Túi zipper PE 10×15',nhom:'Túi nilon',dvt:'túi 100 cái',quy:'Túi 100 cái',gn:30000,gia:36000,ton:95,min:120,ban:640},
-  {ma:'TN-ZIP-1520',ten:'Túi zipper PE 15×20',nhom:'Túi nilon',dvt:'túi 100 cái',quy:'Túi 100 cái',gn:42000,gia:50000,ton:210,min:100,ban:380},
-  {ma:'TR-PE-5565',ten:'Túi rác đen PE 55×65',nhom:'Túi rác',dvt:'kg',quy:'Cuộn 1kg',gn:26000,gia:31000,ton:640,min:200,ban:470},
-  {ma:'TR-PE-6590',ten:'Túi rác đen PE 65×90',nhom:'Túi rác',dvt:'kg',quy:'Cuộn 1kg',gn:26000,gia:31000,ton:280,min:150,ban:290},
-  {ma:'LY-PET-360',ten:'Ly nhựa PET 360ml',nhom:'Ly nhựa',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:23000,gia:28000,ton:420,min:300,ban:980},
-  {ma:'LY-PET-500',ten:'Ly nhựa PET 500ml',nhom:'Ly nhựa',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:27000,gia:33000,ton:350,min:200,ban:720},
-  {ma:'LY-PP-700',ten:'Ly nhựa PP 700ml',nhom:'Ly nhựa',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:24000,gia:29000,ton:510,min:200,ban:660},
-  {ma:'NC-PET-95',ten:'Nắp ly PET phi 95',nhom:'Ly nhựa',dvt:'bịch 100 cái',quy:'Bịch 100 cái',gn:14000,gia:18000,ton:700,min:200,ban:590},
-  {ma:'HN-PP-500',ten:'Hộp nhựa PP chữ nhật 500ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:46000,gia:55000,ton:180,min:150,ban:860},
-  {ma:'HN-PP-750',ten:'Hộp nhựa PP chữ nhật 750ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:54000,gia:64000,ton:240,min:150,ban:520},
-  {ma:'HN-PP-1000',ten:'Hộp nhựa PP chữ nhật 1000ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:62000,gia:73000,ton:160,min:100,ban:430},
-  {ma:'HN-PP-T350',ten:'Hộp nhựa PP tròn 350ml',nhom:'Hộp nhựa',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:38000,gia:45000,ton:300,min:100,ban:360},
-  {ma:'HX-PS-1N',ten:'Hộp xốp đựng cơm 1 ngăn',nhom:'Hộp xốp & giấy',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:21000,gia:26000,ton:520,min:200,ban:390},
-  {ma:'HX-PS-2N',ten:'Hộp xốp đựng cơm 2 ngăn',nhom:'Hộp xốp & giấy',dvt:'cây 50 cái',quy:'Cây 50 cái',gn:24000,gia:29000,ton:260,min:150,ban:240},
-  {ma:'HG-KF-500',ten:'Hộp giấy kraft 500ml',nhom:'Hộp xốp & giấy',dvt:'lốc 50 cái',quy:'Lốc 50 cái',gn:68000,gia:79000,ton:90,min:100,ban:180},
-  {ma:'TG-KF-2030',ten:'Túi giấy kraft nâu 20×30',nhom:'Hộp xốp & giấy',dvt:'túi 50 cái',quy:'Túi 50 cái',gn:28000,gia:33000,ton:260,min:100,ban:310},
-  {ma:'OH-PE-06',ten:'Ống hút thẳng phi 6',nhom:'Ống hút & đũa muỗng',dvt:'bịch 500 cái',quy:'Bịch 500 cái',gn:12000,gia:15000,ton:960,min:200,ban:790},
-  {ma:'OH-PE-12',ten:'Ống hút trân châu phi 12',nhom:'Ống hút & đũa muỗng',dvt:'bịch 500 cái',quy:'Bịch 500 cái',gn:18000,gia:22000,ton:480,min:200,ban:450},
-  {ma:'DT-TR-100',ten:'Đũa tre dùng 1 lần',nhom:'Ống hút & đũa muỗng',dvt:'bao 100 đôi',quy:'Bao 100 đôi',gn:15000,gia:18000,ton:78,min:100,ban:430},
-  {ma:'MN-PP-01',ten:'Muỗng nhựa PP',nhom:'Ống hút & đũa muỗng',dvt:'bịch 100 cái',quy:'Bịch 100 cái',gn:13000,gia:16000,ton:540,min:200,ban:370},
-  {ma:'NI-PP-01',ten:'Nĩa nhựa PP',nhom:'Ống hút & đũa muỗng',dvt:'bịch 100 cái',quy:'Bịch 100 cái',gn:13000,gia:16000,ton:310,min:150,ban:210},
-  {ma:'MB-PVC-30',ten:'Màng bọc thực phẩm PVC 30cm',nhom:'Màng bọc & bao tay',dvt:'cuộn',quy:'Cuộn 30cm × 250m',gn:20000,gia:24000,ton:310,min:100,ban:520},
-  {ma:'BT-PE-100',ten:'Bao tay nilon PE',nhom:'Màng bọc & bao tay',dvt:'hộp 100 cái',quy:'Hộp 100 cái',gn:10000,gia:12000,ton:430,min:150,ban:280},
-  {ma:'KG-GI-01',ten:'Khăn giấy vuông',nhom:'Màng bọc & bao tay',dvt:'gói',quy:'Gói 100 tờ',gn:7000,gia:9000,ton:1150,min:300,ban:250}
+  {ma:'MD-001',ten:'23 TRẮNG NHÁM MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:370,ctb:370,dgd:0,min:50,ban:0},
+  {ma:'MD-002',ten:'26 TRẮNG TRƠN MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:323,ctb:323,dgd:0,min:50,ban:0},
+  {ma:'MD-003',ten:'15 TRẮNG TRƠN MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:59,ctb:59,dgd:0,min:50,ban:0},
+  {ma:'MD-004',ten:'19 TRẮNG NHÁM MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:165,ctb:165,dgd:0,min:50,ban:0},
+  {ma:'MD-005',ten:'23 TRĂNG TRƠN MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:425,ctb:425,dgd:0,min:50,ban:0},
+  {ma:'MD-006',ten:'35-100 TRĂNG MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:300,ctb:300,dgd:0,min:50,ban:0},
+  {ma:'MD-007',ten:'44-80 VÀNG MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:375,ctb:375,dgd:0,min:50,ban:0},
+  {ma:'MD-008',ten:'23 ĐỎ TRƠN MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37000,ton:212,ctb:212,dgd:0,min:50,ban:0},
+  {ma:'MD-009',ten:'17 TRẮNG TRƠN MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:300,ctb:300,dgd:0,min:50,ban:0},
+  {ma:'MD-010',ten:'19 TRẮNG TRƠN MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:721,ctb:721,dgd:0,min:50,ban:0},
+  {ma:'MD-011',ten:'30 XANH DƯƠNG MĐ',nhom:'Dòng MĐ',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:498,ctb:498,dgd:0,min:50,ban:0},
+  {ma:'TC-012',ten:'44-60 VÀNG ĐL TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:38000,gia:38500,ton:200,ctb:200,dgd:0,min:50,ban:0},
+  {ma:'RE-013',ten:'24 ĐEN RẺ',nhom:'Dòng RẺ',dvt:'kg',quy:'Bịch 1kg',gn:22000,gia:22500,ton:95,ctb:95,dgd:0,min:50,ban:0},
+  {ma:'OC-014',ten:'44-62 TRẮNG ĐỤC LỖ OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:47500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-015',ten:'44-38 TRẮNG ĐỤC LỖ OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:47500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'LO-016',ten:'50-29 trắng đục lỗ',nhom:'Dòng lỗ',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:48500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'RE-017',ten:'63 ĐEN RẺ',nhom:'Dòng RẺ',dvt:'kg',quy:'Bịch 1kg',gn:21571,gia:22500,ton:230,ctb:230,dgd:0,min:50,ban:0},
+  {ma:'RE-018',ten:'50 ĐEN RẺ',nhom:'Dòng RẺ',dvt:'kg',quy:'Bịch 1kg',gn:22000,gia:22500,ton:206,ctb:206,dgd:0,min:50,ban:0},
+  {ma:'RE-019',ten:'44 ĐEN RẺ',nhom:'Dòng RẺ',dvt:'kg',quy:'Bịch 1kg',gn:22000,gia:22500,ton:285,ctb:285,dgd:0,min:50,ban:0},
+  {ma:'RE-020',ten:'37 ĐEN RẺ',nhom:'Dòng RẺ',dvt:'kg',quy:'Bịch 1kg',gn:21565,gia:22500,ton:770,ctb:770,dgd:0,min:50,ban:0},
+  {ma:'RE-021',ten:'30 ĐEN RẺ',nhom:'Dòng RẺ',dvt:'kg',quy:'Bịch 1kg',gn:21559,gia:22500,ton:500,ctb:500,dgd:0,min:50,ban:0},
+  {ma:'OC-022',ten:'44 VÀNG ĐỤC LỖ OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:48500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'APP-023',ten:'Nắp bằng D90 APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:280,ton:8000,ctb:8000,dgd:0,min:500,ban:0},
+  {ma:'APP-024',ten:'Cố PP400 TK APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:360,ton:7000,ctb:7000,dgd:0,min:500,ban:0},
+  {ma:'APP-025',ten:'Cốc PP400 APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:420,ton:3000,ctb:3000,dgd:0,min:500,ban:0},
+  {ma:'APP-026',ten:'Cốc 500ml lùn APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:570,ton:20000,ctb:20000,dgd:0,min:500,ban:0},
+  {ma:'PP-027',ten:'26 DÀY ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:0,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'APP-028',ten:'Cốc Q500 hàng mỏng TK APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:430,ton:16000,ctb:16000,dgd:0,min:500,ban:0},
+  {ma:'APP-029',ten:'Cốc PP700 hàng mỏng TK APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:460,ton:950,ctb:950,dgd:0,min:500,ban:0},
+  {ma:'APP-030',ten:'Cốc 1000-1ml (PP900) APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:330,ton:0,ctb:0,dgd:0,min:500,ban:0},
+  {ma:'APP-031',ten:'Cốc Tim 90-700ml nhám APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:630,ton:12000,ctb:12000,dgd:0,min:500,ban:0},
+  {ma:'APP-032',ten:'Cốc Tim 90-500ml nhám APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:530,ton:15000,ctb:15000,dgd:0,min:500,ban:0},
+  {ma:'APP-033',ten:'Cốc PP700ml nhám APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:580,ton:17000,ctb:17000,dgd:0,min:500,ban:0},
+  {ma:'APP-034',ten:'Cốc PP500ml nhám APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:490,ton:0,ctb:0,dgd:0,min:500,ban:0},
+  {ma:'APP-035',ten:'Cốc tim 90-600 hàng dày APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:530,ton:0,ctb:0,dgd:0,min:500,ban:0},
+  {ma:'APP-036',ten:'Cốc tim 90-360 hàng dày APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:460,ton:0,ctb:0,dgd:0,min:500,ban:0},
+  {ma:'APP-037',ten:'Cốc PET 16oz (thị trường) APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:490,ton:750,ctb:750,dgd:0,min:500,ban:0},
+  {ma:'APP-038',ten:'Cốc 12/14oz (thị trường) APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:420,ton:20000,ctb:20000,dgd:0,min:500,ban:0},
+  {ma:'APP-039',ten:'Cốc PET 12/14oz Dày APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:480,ton:1000,ctb:1000,dgd:0,min:500,ban:0},
+  {ma:'APP-040',ten:'Nắp uống trực tiếp 95 APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:205,ton:12000,ctb:12000,dgd:0,min:500,ban:0},
+  {ma:'APP-041',ten:'Nắp uống trực tiếp 93 APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:205,ton:52000,ctb:52000,dgd:0,min:500,ban:0},
+  {ma:'APP-042',ten:'Nắp uống trực tiếp 90 APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:200,ton:1000,ctb:1000,dgd:0,min:500,ban:0},
+  {ma:'APP-043',ten:'Nắp kim cương APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:190,ton:950,ctb:950,dgd:0,min:500,ban:0},
+  {ma:'APP-044',ten:'Nắp cầu 90 APP',nhom:'Dòng APP',dvt:'cái',quy:'Bán lẻ theo cái',gn:0,gia:190,ton:0,ctb:0,dgd:0,min:500,ban:0},
+  {ma:'HTD-045',ten:'23 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:23000,gia:27000,ton:57,ctb:57,dgd:0,min:50,ban:0},
+  {ma:'HTD-046',ten:'26 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:23000,gia:27000,ton:10,ctb:10,dgd:0,min:50,ban:0},
+  {ma:'HTD-047',ten:'65 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:26000,gia:27000,ton:350,ctb:350,dgd:0,min:50,ban:0},
+  {ma:'HTD-048',ten:'55 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:26000,gia:27000,ton:420,ctb:420,dgd:0,min:50,ban:0},
+  {ma:'HTD-049',ten:'50 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:23000,gia:27000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'HTD-050',ten:'46 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:26000,gia:27000,ton:243,ctb:243,dgd:0,min:50,ban:0},
+  {ma:'HTD-051',ten:'38 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:26000,gia:27000,ton:625,ctb:625,dgd:0,min:50,ban:0},
+  {ma:'HTD-052',ten:'32 ĐEN HT đẹp',nhom:'Dòng HT đẹp',dvt:'kg',quy:'Bịch 1kg',gn:26000,gia:27000,ton:720,ctb:720,dgd:0,min:50,ban:0},
+  {ma:'DP-053',ten:'44-50 VÀNG DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:30000,gia:39500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-054',ten:'19 TRẮNG TRƠN TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-055',ten:'30-300 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-056',ten:'30 TRĂNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:42996,gia:46000,ton:30,ctb:30,dgd:0,min:50,ban:0},
+  {ma:'PP-057',ten:'44-60 TRẮNG DL ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32000,gia:45000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-058',ten:'44-38 TRĂNG DL ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32000,gia:44000,ton:21,ctb:21,dgd:0,min:50,ban:0},
+  {ma:'PP-059',ten:'35-80 TRẮNG ĐL ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32000,gia:45000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-060',ten:'44-70 VÀNG ĐL ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32000,gia:45000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-061',ten:'23 ĐỎ NHÁM ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:42900,gia:46000,ton:200,ctb:200,dgd:0,min:50,ban:0},
+  {ma:'PP-062',ten:'23 ĐỎ TRƠN ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:46000,ton:175,ctb:175,dgd:0,min:50,ban:0},
+  {ma:'PP-063',ten:'44-80 VÀNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43250,gia:46000,ton:100,ctb:100,dgd:0,min:50,ban:0},
+  {ma:'PP-064',ten:'35-120 TRẮNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:46000,ton:25,ctb:25,dgd:0,min:50,ban:0},
+  {ma:'PP-065',ten:'35-100 TRẮNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32000,gia:45000,ton:18,ctb:18,dgd:0,min:50,ban:0},
+  {ma:'PP-066',ten:'35-80 TRẮNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32357,gia:45000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-067',ten:'35-60 TRẮNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:40357,gia:46000,ton:50,ctb:50,dgd:0,min:50,ban:0},
+  {ma:'PP-068',ten:'30-175 XANH DƯƠNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43272,gia:46000,ton:135,ctb:135,dgd:0,min:50,ban:0},
+  {ma:'PP-069',ten:'30-250 XANH LÁ ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:46000,ton:125,ctb:125,dgd:0,min:50,ban:0},
+  {ma:'PP-070',ten:'30-130 XANH LÁ ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32000,gia:44000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-071',ten:'26-300 TRẮNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:46000,ton:229,ctb:229,dgd:0,min:50,ban:0},
+  {ma:'PP-072',ten:'23 TRẮNG NHÁM ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43357,gia:46000,ton:246,ctb:246,dgd:0,min:50,ban:0},
+  {ma:'PP-073',ten:'23 TRẮNG TRƠN ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:46000,ton:200,ctb:200,dgd:0,min:50,ban:0},
+  {ma:'PP-074',ten:'19 TRẮNG NHÁM ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:46000,ton:200,ctb:200,dgd:0,min:50,ban:0},
+  {ma:'PP-075',ten:'19 TRĂNG ZIN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:43500,gia:46000,ton:224,ctb:224,dgd:0,min:50,ban:0},
+  {ma:'DP-076',ten:'15 TRẮNG DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:30000,gia:39000,ton:356,ctb:356,dgd:0,min:50,ban:0},
+  {ma:'OC-077',ten:'35-100 TRẮNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:48500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-078',ten:'50 TRẮNG DL OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:35000,gia:47500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'DP-079',ten:'19 VÀNG DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29500,gia:39000,ton:387,ctb:387,dgd:0,min:50,ban:0},
+  {ma:'DP-080',ten:'17 VÀNG DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:38500,ton:90,ctb:90,dgd:0,min:50,ban:0},
+  {ma:'DP-081',ten:'17 TRẮNG TRƠN DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29500,gia:39000,ton:403,ctb:403,dgd:0,min:50,ban:0},
+  {ma:'AT-082',ten:'26 VÀNG AT',nhom:'Dòng AT',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:32000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'AT-083',ten:'30 VÀNG AT',nhom:'Dòng AT',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:32000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-084',ten:'44-45 TRẮNG ĐL TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-085',ten:'30-200 XANH DƯƠNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:325,ctb:250,dgd:75,min:50,ban:0},
+  {ma:'TC-086',ten:'63 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37790,gia:38500,ton:63,ctb:63,dgd:0,min:50,ban:0},
+  {ma:'TC-087',ten:'44-55 XANH DƯƠNG ĐL TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37041,gia:38500,ton:275,ctb:275,dgd:0,min:50,ban:0},
+  {ma:'TC-088',ten:'44-45 XANH DƯƠNG ĐL TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:38000,gia:38500,ton:125,ctb:125,dgd:0,min:50,ban:0},
+  {ma:'PP-089',ten:'50 TRẮNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-090',ten:'GĂNG TAY OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:51989,gia:62000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-091',ten:'44 VÀNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:47500,ton:175,ctb:175,dgd:0,min:50,ban:0},
+  {ma:'OC-092',ten:'35-75 TRẮNG ĐL OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:48500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-093',ten:'35-75 TRẮNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:47500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-094',ten:'35-120 TRẮNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:47500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-095',ten:'30-130 XANH LÁ OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:44500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-096',ten:'30-175 XANH DƯƠNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:44500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-097',ten:'30-300 XANH LÁ OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:44500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-098',ten:'30-200 TRẮNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:37999,gia:49000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-099',ten:'26-170 TRẮNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:35000,gia:47500,ton:13,ctb:13,dgd:0,min:50,ban:0},
+  {ma:'OC-100',ten:'26-270 TRẮNG OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:50000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-101',ten:'23 ĐỎ NHÁM OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:38840,gia:49000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-102',ten:'23 ĐỎ TRƠN OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:49000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-103',ten:'19 TRẮNG NHÁM OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:38829,gia:49000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-104',ten:'23 TRẮNG NHÁM OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:49000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-105',ten:'23 TRẮNG TRƠN OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:38989,gia:49000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-106',ten:'19 TRẮNG TRƠN OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:49000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-107',ten:'17 TRẮNG TRƠN OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:45000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'OC-108',ten:'15 TRẮNG TRƠN OC',nhom:'Dòng OC',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:45000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-109',ten:'44-70 VÀNG ĐỤC LỖ PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-110',ten:'44-80 VÀNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:40000,ton:100,ctb:100,dgd:0,min:50,ban:0},
+  {ma:'PP-111',ten:'44-50 VÀNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-112',ten:'35-120 TRẮNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-113',ten:'35-100 TRẮNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-114',ten:'35-80 TRẮNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-115',ten:'35-60 TRẮNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-116',ten:'30-200 TRẮNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:36909,gia:40000,ton:100,ctb:100,dgd:0,min:50,ban:0},
+  {ma:'PP-117',ten:'30-130 XANH LÁ PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-118',ten:'30-200 XANH DƯƠNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:38000,gia:40000,ton:275,ctb:275,dgd:0,min:50,ban:0},
+  {ma:'PP-119',ten:'30-300 XANH LÁ PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-120',ten:'26-300 TRẮNG PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:32792,gia:40000,ton:155,ctb:155,dgd:0,min:50,ban:0},
+  {ma:'PP-121',ten:'23 ĐỎ NHÁM PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-122',ten:'23 ĐỎ TRƠN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-123',ten:'23 TRẮNG NHÁM PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-124',ten:'23 TRẮNG TRƠN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'PP-125',ten:'19 TRẮNG TRƠN PP',nhom:'Dòng PP',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:40000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'SENSI-126',ten:'44 VÀNG SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:200,ctb:200,dgd:0,min:50,ban:0},
+  {ma:'SENSI-127',ten:'30-150 XANH DƯƠNG SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:650,ctb:650,dgd:0,min:50,ban:0},
+  {ma:'SENSI-128',ten:'30-300 XANH LÁ MỎNG SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:150,ctb:150,dgd:0,min:50,ban:0},
+  {ma:'SENSI-129',ten:'30 TRẮNG DÀY SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'SENSI-130',ten:'30 TRẮNG MỎNG SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:75,ctb:75,dgd:0,min:50,ban:0},
+  {ma:'SENSI-131',ten:'26 TRẮNG DÀY SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'SENSI-132',ten:'26 TRẮNG MỎNG SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37048,gia:38000,ton:375,ctb:375,dgd:0,min:50,ban:0},
+  {ma:'SENSI-133',ten:'23 ĐỎ NHÁM SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:234,ctb:234,dgd:0,min:50,ban:0},
+  {ma:'SENSI-134',ten:'23 ĐỎ TRƠN SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:425,ctb:425,dgd:0,min:50,ban:0},
+  {ma:'SENSI-135',ten:'23 TRẮNG NHÁM SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:490,ctb:490,dgd:0,min:50,ban:0},
+  {ma:'SENSI-136',ten:'23 TRẮNG TRƠN SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:150,ctb:150,dgd:0,min:50,ban:0},
+  {ma:'SENSI-137',ten:'19 TRẮNG NHÁM SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:134,ctb:134,dgd:0,min:50,ban:0},
+  {ma:'SENSI-138',ten:'19 TRẮNG TRƠN SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:625,ctb:625,dgd:0,min:50,ban:0},
+  {ma:'SENSI-139',ten:'17 TRẮNG TRƠN SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:440,ctb:440,dgd:0,min:50,ban:0},
+  {ma:'SENSI-140',ten:'15 TRẮNG TRƠN SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:414,ctb:414,dgd:0,min:50,ban:0},
+  {ma:'DP-141',ten:'44 VÀNG ĐỤC LỖ DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:39000,gia:38500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'DP-142',ten:'44 VÀNG DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29957,gia:39000,ton:700,ctb:700,dgd:0,min:50,ban:0},
+  {ma:'DP-143',ten:'30 XANH DƯƠNG DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29857,gia:39000,ton:1005,ctb:1005,dgd:0,min:50,ban:0},
+  {ma:'DP-144',ten:'30-300 XANH LÁ DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29500,gia:39000,ton:705,ctb:705,dgd:0,min:50,ban:0},
+  {ma:'DP-145',ten:'30 TRẮNG DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:38500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'DP-146',ten:'26 TRẮNG TRƠN DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29631,gia:39000,ton:902,ctb:902,dgd:0,min:50,ban:0},
+  {ma:'DP-147',ten:'23 ĐỎ TRƠN DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29853,gia:39000,ton:585,ctb:585,dgd:0,min:50,ban:0},
+  {ma:'DP-148',ten:'23 TRẮNG TRƠN DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29854,gia:39000,ton:792,ctb:792,dgd:0,min:50,ban:0},
+  {ma:'DP-149',ten:'19 TRẮNG TRƠN DP',nhom:'Dòng DP',dvt:'kg',quy:'Bịch 1kg',gn:29977,gia:39000,ton:521,ctb:521,dgd:0,min:50,ban:0},
+  {ma:'GAU-150',ten:'60 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:26000,ton:490,ctb:490,dgd:0,min:50,ban:0},
+  {ma:'GAU-151',ten:'50 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:23947,gia:26000,ton:323,ctb:323,dgd:0,min:50,ban:0},
+  {ma:'GAU-152',ten:'44 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:26000,ton:175,ctb:175,dgd:0,min:50,ban:0},
+  {ma:'GAU-153',ten:'35 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:26000,ton:896,ctb:771,dgd:125,min:50,ban:0},
+  {ma:'GAU-154',ten:'30 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:26000,ton:976,ctb:851,dgd:125,min:50,ban:0},
+  {ma:'GAU-155',ten:'26 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:26000,ton:211,ctb:211,dgd:0,min:50,ban:0},
+  {ma:'GAU-156',ten:'24 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:26000,ton:217,ctb:217,dgd:0,min:50,ban:0},
+  {ma:'GAU-157',ten:'19 ĐEN GẤU',nhom:'Dòng GẤU',dvt:'kg',quy:'Bịch 1kg',gn:24000,gia:26000,ton:198,ctb:198,dgd:0,min:50,ban:0},
+  {ma:'TC-158',ten:'60 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-159',ten:'55 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-160',ten:'50-40 TRẮNG ĐỤC LỖ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-161',ten:'50-40 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37195,gia:38500,ton:115,ctb:115,dgd:0,min:50,ban:0},
+  {ma:'TC-162',ten:'50-30 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-163',ten:'50-25 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37177,gia:38500,ton:211,ctb:211,dgd:0,min:50,ban:0},
+  {ma:'TC-164',ten:'44-70 VÀNG ĐỤC LỖ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37101,gia:38500,ton:300,ctb:300,dgd:0,min:50,ban:0},
+  {ma:'TC-165',ten:'44-80 VÀNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37120,gia:38500,ton:170,ctb:170,dgd:0,min:50,ban:0},
+  {ma:'TC-166',ten:'44-60 VÀNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:38000,gia:38500,ton:1,ctb:1,dgd:0,min:50,ban:0},
+  {ma:'TC-167',ten:'44-50 VÀNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:38500,ton:7,ctb:7,dgd:0,min:50,ban:0},
+  {ma:'TC-168',ten:'44-45 VÀNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:225,ctb:225,dgd:0,min:50,ban:0},
+  {ma:'TC-169',ten:'44-55 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-170',ten:'44-45 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:215,ctb:215,dgd:0,min:50,ban:0},
+  {ma:'TC-171',ten:'44-70 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:35250,gia:38500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-172',ten:'37 ĐỎ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37011,gia:38500,ton:298,ctb:223,dgd:75,min:50,ban:0},
+  {ma:'TC-173',ten:'37 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37107,gia:38500,ton:26,ctb:26,dgd:0,min:50,ban:0},
+  {ma:'TC-174',ten:'35-75 TRẮNG ĐỤC LỖ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-175',ten:'35-150 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38500,ton:98,ctb:48,dgd:50,min:50,ban:0},
+  {ma:'TC-176',ten:'35-120 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37011,gia:38500,ton:200,ctb:200,dgd:0,min:50,ban:0},
+  {ma:'TC-177',ten:'35-100 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37038,gia:38500,ton:36,ctb:36,dgd:0,min:50,ban:0},
+  {ma:'TC-178',ten:'35-80 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37018,gia:38500,ton:143,ctb:143,dgd:0,min:50,ban:0},
+  {ma:'TC-179',ten:'35-60 TRẮNG TRƠN TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37021,gia:38500,ton:188,ctb:63,dgd:125,min:50,ban:0},
+  {ma:'TC-180',ten:'30-200 TRẮNG TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:657,ctb:582,dgd:75,min:50,ban:0},
+  {ma:'TC-181',ten:'30-130 TRẮNG TRƠN TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:215,ctb:140,dgd:75,min:50,ban:0},
+  {ma:'TC-182',ten:'30-100 TRẮNG TRON TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:38000,gia:38500,ton:80,ctb:5,dgd:75,min:50,ban:0},
+  {ma:'TC-183',ten:'30-100 XANH LÁ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37083,gia:38500,ton:65,ctb:65,dgd:0,min:50,ban:0},
+  {ma:'TC-184',ten:'30-130 XANH LÁ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:319,ctb:319,dgd:0,min:50,ban:0},
+  {ma:'TC-185',ten:'30-300 XANH LÁ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:28700,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-186',ten:'26-300 TRẮNG TRƠN TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:341,ctb:266,dgd:75,min:50,ban:0},
+  {ma:'TC-187',ten:'26-180 TRẮNG TRƠN TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37178,gia:38500,ton:219,ctb:219,dgd:0,min:50,ban:0},
+  {ma:'TC-188',ten:'24-250 ĐỎ TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37250,gia:38500,ton:125,ctb:75,dgd:50,min:50,ban:0},
+  {ma:'TC-189',ten:'24-3 ĐỎ NHÁM TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37167,gia:38500,ton:244,ctb:244,dgd:0,min:50,ban:0},
+  {ma:'TC-190',ten:'23-6 ĐỎ TRƠN TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:29200,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-191',ten:'23-6 TRẮNG TRƠN TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:29195,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'TC-192',ten:'24-3 TRẮNG NHÁM TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38500,ton:315,ctb:315,dgd:0,min:50,ban:0},
+  {ma:'TC-193',ten:'19 TRẮNG NHÁM TC',nhom:'Dòng TC',dvt:'kg',quy:'Bịch 1kg',gn:0,gia:37000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'NK-194',ten:'44 VÀNG NK',nhom:'Dòng NK',dvt:'kg',quy:'Bịch 1kg',gn:31000,gia:35500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'NK-195',ten:'30 XANH LÁ DÀY NK',nhom:'Dòng NK',dvt:'kg',quy:'Bịch 1kg',gn:31000,gia:35500,ton:4685,ctb:4485,dgd:200,min:50,ban:0},
+  {ma:'NK-196',ten:'23 HỒNG PHẤN NK',nhom:'Dòng NK',dvt:'kg',quy:'Bịch 1kg',gn:31000,gia:35500,ton:750,ctb:750,dgd:0,min:50,ban:0},
+  {ma:'AT-197',ten:'30 XANH DƯƠNG AT',nhom:'Dòng AT',dvt:'kg',quy:'Bịch 1kg',gn:29040,gia:32500,ton:1800,ctb:1800,dgd:0,min:50,ban:0},
+  {ma:'AT-198',ten:'30 NÕN AT',nhom:'Dòng AT',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:32500,ton:3225,ctb:3225,dgd:0,min:50,ban:0},
+  {ma:'AT-199',ten:'23 ĐỎ NHÁM AT',nhom:'Dòng AT',dvt:'kg',quy:'Bịch 1kg',gn:29061,gia:32500,ton:42,ctb:42,dgd:0,min:50,ban:0},
+  {ma:'AT-200',ten:'23 ĐỎ TRƠN AT',nhom:'Dòng AT',dvt:'kg',quy:'Bịch 1kg',gn:29367,gia:32500,ton:1150,ctb:1150,dgd:0,min:50,ban:0},
+  {ma:'AT-201',ten:'23 HỒNG PHẤN AT',nhom:'Dòng AT',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:32500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'NA-202',ten:'30-200 XANH DƯƠNG NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:28000,gia:31500,ton:1226,ctb:1226,dgd:0,min:50,ban:0},
+  {ma:'NA-203',ten:'30-300 XANH LÁ NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:28000,gia:31500,ton:1500,ctb:1500,dgd:0,min:50,ban:0},
+  {ma:'NA-204',ten:'26 TRẮNG TRƠN NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:32500,ton:675,ctb:675,dgd:0,min:50,ban:0},
+  {ma:'NA-205',ten:'23 ĐỎ NHÁM NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:28001,gia:31500,ton:785,ctb:785,dgd:0,min:50,ban:0},
+  {ma:'NA-206',ten:'23 ĐỎ TRƠN NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:28000,gia:31500,ton:1075,ctb:1075,dgd:0,min:50,ban:0},
+  {ma:'NA-207',ten:'23 TRẮNG NHÁM NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:29189,gia:32500,ton:305,ctb:305,dgd:0,min:50,ban:0},
+  {ma:'NA-208',ten:'23 TRẮNG TRƠN NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:29153,gia:32500,ton:410,ctb:410,dgd:0,min:50,ban:0},
+  {ma:'NA-209',ten:'19 TRẮNG NHÁM NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:30000,gia:32500,ton:415,ctb:415,dgd:0,min:50,ban:0},
+  {ma:'NA-210',ten:'19 TRẮNG TRƠN NA',nhom:'Dòng NA',dvt:'kg',quy:'Bịch 1kg',gn:29000,gia:32500,ton:390,ctb:390,dgd:0,min:50,ban:0},
+  {ma:'DH-211',ten:'15 TRẮNG NHÁM DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:75,ctb:75,dgd:0,min:50,ban:0},
+  {ma:'DH-212',ten:'44 VÀNG DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37000,gia:38000,ton:127,ctb:127,dgd:0,min:50,ban:0},
+  {ma:'DH-213',ten:'30-300 XANH LÁ DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:534,ctb:534,dgd:0,min:50,ban:0},
+  {ma:'DH-214',ten:'30 XANH LÁ DÀY DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:34936,gia:38000,ton:220,ctb:220,dgd:0,min:50,ban:0},
+  {ma:'DH-215',ten:'30 XANH DƯƠNG DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:775,ctb:650,dgd:125,min:50,ban:0},
+  {ma:'DH-216',ten:'30 TRẮNG TRƠN DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:557,ctb:557,dgd:0,min:50,ban:0},
+  {ma:'DH-217',ten:'26 TRẮNG TRƠN DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:626,ctb:626,dgd:0,min:50,ban:0},
+  {ma:'DH-218',ten:'23 ĐỎ NHÁM DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:616,ctb:616,dgd:0,min:50,ban:0},
+  {ma:'DH-219',ten:'23 ĐỎ TRƠN DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:708,ctb:708,dgd:0,min:50,ban:0},
+  {ma:'DH-220',ten:'23 TRẮNG NHÁM DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:437,ctb:337,dgd:100,min:50,ban:0},
+  {ma:'DH-221',ten:'23 TRẮNG TRƠN DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:826,ctb:826,dgd:0,min:50,ban:0},
+  {ma:'DH-222',ten:'19 TRẮNG NHÁM DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:284,ctb:234,dgd:50,min:50,ban:0},
+  {ma:'DH-223',ten:'19 TRẮNG TRƠN DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:1005,ctb:880,dgd:125,min:50,ban:0},
+  {ma:'DH-224',ten:'17 TRẮNG TRƠN DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:431,ctb:431,dgd:0,min:50,ban:0},
+  {ma:'DH-225',ten:'15 TRẮNG TRƠN DH',nhom:'Dòng DH',dvt:'kg',quy:'Bịch 1kg',gn:37500,gia:38000,ton:489,ctb:414,dgd:75,min:50,ban:0},
+  {ma:'SENSI-226',ten:'17 VÀNG SENSI',nhom:'Dòng SENSI',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:38000,ton:90,ctb:90,dgd:0,min:50,ban:0},
+  {ma:'VT-227',ten:'23 TRẮNG TRƠN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:45000,gia:45000,ton:550,ctb:550,dgd:0,min:50,ban:0},
+  {ma:'VT-228',ten:'26-250 TRĂNG TRƠN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:45000,gia:45000,ton:275,ctb:275,dgd:0,min:50,ban:0},
+  {ma:'VT-229',ten:'30-150 XANH DƯƠNG VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:45000,gia:45000,ton:165,ctb:165,dgd:0,min:50,ban:0},
+  {ma:'VT-230',ten:'30-150 TRẮNG TRƠN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:45000,gia:45000,ton:175,ctb:175,dgd:0,min:50,ban:0},
+  {ma:'VT-231',ten:'35-100 TRẮNG TRƠN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:45000,gia:45000,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'VT-232',ten:'44-35 TRẮNG TRƠN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:45000,gia:0,ton:125,ctb:125,dgd:0,min:50,ban:0},
+  {ma:'VT-233',ten:'19-650 TRẮNG TRƠN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:45000,gia:46000,ton:150,ctb:150,dgd:0,min:50,ban:0},
+  {ma:'VT-234',ten:'30 ĐEN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:22500,gia:24500,ton:475,ctb:475,dgd:0,min:50,ban:0},
+  {ma:'VT-235',ten:'35 ĐEN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:22500,gia:24500,ton:425,ctb:425,dgd:0,min:50,ban:0},
+  {ma:'VT-236',ten:'44 ĐEN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:22500,gia:24500,ton:50,ctb:50,dgd:0,min:50,ban:0},
+  {ma:'VT-237',ten:'50 ĐEN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:22500,gia:24500,ton:33,ctb:33,dgd:0,min:50,ban:0},
+  {ma:'VT-238',ten:'24 ĐEN VT',nhom:'Dòng VT',dvt:'kg',quy:'Bịch 1kg',gn:22500,gia:0,ton:125,ctb:125,dgd:0,min:50,ban:0},
+  {ma:'DD-239',ten:'23 TRẮNG NHÁM DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:225,ctb:225,dgd:0,min:50,ban:0},
+  {ma:'DD-240',ten:'19 TRẮNG TRƠN DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'DD-241',ten:'23 TRẮNG TRƠN DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:50,ctb:50,dgd:0,min:50,ban:0},
+  {ma:'DD-242',ten:'23 ĐỎ TRƠN DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:275,ctb:275,dgd:0,min:50,ban:0},
+  {ma:'DD-243',ten:'23 ĐỎ NHÁM DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:150,ctb:150,dgd:0,min:50,ban:0},
+  {ma:'DD-244',ten:'26 TRẮNG TRƠN DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:25,ctb:25,dgd:0,min:50,ban:0},
+  {ma:'DD-245',ten:'30-300 XANH LÁ DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:100,ctb:100,dgd:0,min:50,ban:0},
+  {ma:'DD-246',ten:'30 XANH DƯƠNG DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:50,ctb:50,dgd:0,min:50,ban:0},
+  {ma:'DD-247',ten:'44-60 VÀNG DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:125,ctb:125,dgd:0,min:50,ban:0},
+  {ma:'DD-248',ten:'15 TRẮNG TRƠN DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:0,ctb:0,dgd:0,min:50,ban:0},
+  {ma:'DD-249',ten:'17 TRẮNG TRƠN DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:200,ctb:200,dgd:0,min:50,ban:0},
+  {ma:'DD-250',ten:'19 TRẮNG NHÁM DD',nhom:'Dòng DD',dvt:'kg',quy:'Bịch 1kg',gn:36000,gia:37500,ton:100,ctb:100,dgd:0,min:50,ban:0}
  ],
  don:[
-  {ma:'DH-1008',kh:'Tạp hóa mẫu số 1',sp:'TN-PE-2030 · Túi nilon PE 20×30',sl:120,tien:5040000,tt:'Đã giao',ngay:'23/11'},
-  {ma:'DH-1007',kh:'Quán ăn mẫu số 2',sp:'HN-PP-500 · Hộp nhựa PP chữ nhật 500ml',sl:80,tien:4400000,tt:'Đã giao',ngay:'23/11'},
-  {ma:'DH-1006',kh:'Trà sữa mẫu số 1',sp:'LY-PET-360 · Ly nhựa PET 360ml',sl:150,tien:4200000,tt:'Đang giao',ngay:'22/11'},
-  {ma:'DH-1005',kh:'Tạp hóa mẫu số 1',sp:'TR-PE-5565 · Túi rác đen PE 55×65',sl:60,tien:1860000,tt:'Đã giao',ngay:'22/11'},
-  {ma:'DH-1004',kh:'Quán ăn mẫu số 5',sp:'DT-TR-100 · Đũa tre dùng 1 lần',sl:100,tien:1800000,tt:'Đã giao',ngay:'21/11'},
-  {ma:'DH-1003',kh:'Căng-tin mẫu số 1',sp:'HX-PS-1N · Hộp xốp đựng cơm 1 ngăn',sl:90,tien:2340000,tt:'Chờ xử lý',ngay:'21/11'},
-  {ma:'DH-1002',kh:'Trà sữa mẫu số 1',sp:'OH-PE-12 · Ống hút trân châu phi 12',sl:70,tien:1540000,tt:'Đã giao',ngay:'20/11'},
-  {ma:'DH-1001',kh:'Siêu thị mini mẫu số 1',sp:'MB-PVC-30 · Màng bọc thực phẩm PVC 30cm',sl:50,tien:1200000,tt:'Đã giao',ngay:'20/11'}
+  {ma:'DH-1008',kh:'Tạp hóa mẫu số 1',sp:'DH-223 · 19 TRẮNG TRƠN DH',sl:100,tien:3800000,tt:'Đã giao',ngay:'30/11'},
+  {ma:'DH-1007',kh:'Siêu thị mini mẫu số 1',sp:'NK-195 · 30 XANH LÁ DÀY NK',sl:150,tien:5325000,tt:'Đã giao',ngay:'30/11'},
+  {ma:'DH-1006',kh:'Trà sữa mẫu số 1',sp:'APP-033 · Cốc PP700ml nhám APP',sl:5000,tien:2900000,tt:'Đang giao',ngay:'29/11'},
+  {ma:'DH-1005',kh:'Tạp hóa mẫu số 1',sp:'MD-001 · 23 TRẮNG NHÁM MĐ',sl:75,tien:2850000,tt:'Đã giao',ngay:'29/11'},
+  {ma:'DH-1004',kh:'Quán ăn mẫu số 5',sp:'GAU-153 · 35 ĐEN GẤU',sl:125,tien:3250000,tt:'Đã giao',ngay:'28/11'},
+  {ma:'DH-1003',kh:'Căng-tin mẫu số 1',sp:'APP-041 · Nắp uống trực tiếp 93 APP',sl:10000,tien:2050000,tt:'Chờ xử lý',ngay:'28/11'},
+  {ma:'DH-1002',kh:'Trà sữa mẫu số 1',sp:'TC-180 · 30-200 TRẮNG TC',sl:75,tien:2887500,tt:'Đã giao',ngay:'27/11'},
+  {ma:'DH-1001',kh:'Quán ăn mẫu số 2',sp:'PP-110 · 44-80 VÀNG PP',sl:50,tien:2000000,tt:'Đã giao',ngay:'27/11'}
  ],
  dt7:[['T2',8.9],['T3',10.4],['T4',9.2],['T5',12.6],['T6',11.8],['T7',14.9],['CN',13.65]],
  thuchi:[
-  {ngay:'23/11',loai:'Thu',nd:'Thu tiền đơn DH-1008 (một phần)',tien:3000000},
-  {ngay:'23/11',loai:'Chi',nd:'Trả tiền điện kho tháng 11',tien:1850000},
+  {ngay:'30/11',loai:'Thu',nd:'Thu tiền đơn DH-1008 (một phần)',tien:3000000},
+  {ngay:'30/11',loai:'Chi',nd:'Trả tiền điện kho tháng 11',tien:1850000},
   {ngay:'22/11',loai:'Thu',nd:'Thu tiền đơn DH-1005',tien:1860000},
   {ngay:'22/11',loai:'Chi',nd:'Nhập hàng NCC Bao Bì Mẫu A',tien:12500000},
   {ngay:'21/11',loai:'Thu',nd:'Thu tiền đơn DH-1004',tien:1800000},
@@ -382,10 +603,10 @@ const seed=()=>({
   {ten:'NCC Giấy Mẫu C',tong:6800000,tra:6800000}
  ],
  phieu:[
-  {ma:'PN-231',loai:'Nhập',nd:'TN-PE-2030 · Túi nilon PE 20×30 +300 kg · NCC Mẫu A',ngay:'22/11'},
-  {ma:'PX-458',loai:'Xuất',nd:'LY-PET-360 · Ly nhựa PET 360ml −150 cây · Đơn DH-1006',ngay:'22/11'},
-  {ma:'PN-230',loai:'Nhập',nd:'HN-PP-500 · Hộp nhựa PP 500ml +200 lốc · NCC Mẫu B',ngay:'21/11'},
-  {ma:'PX-457',loai:'Xuất',nd:'DT-TR-100 · Đũa tre −100 bao · Đơn DH-1004',ngay:'21/11'}
+  {ma:'PX-458',loai:'Xuất',nd:'NK-195 · 30 XANH LÁ DÀY NK −200 kg · Đang giao dịch theo danh sách 30/11',ngay:'30/11'},
+  {ma:'PX-457',loai:'Xuất',nd:'GAU-153 · 35 ĐEN GẤU −125 kg · Đang giao dịch theo danh sách 30/11',ngay:'30/11'},
+  {ma:'PX-456',loai:'Xuất',nd:'DH-215 · 30 XANH DƯƠNG DH −125 kg · Đang giao dịch theo danh sách 30/11',ngay:'29/11'},
+  {ma:'PN-232',loai:'Nhập',nd:'NK-195 · 30 XANH LÁ DÀY NK +500 kg · Nhập kho bổ sung',ngay:'29/11'}
  ],
  nv:[
   {ten:'Nguyễn Văn Hùng',cv:'Quản kho',luong:9500000,cong:26,phep:0,tc:6,pc:800000,ung:0},
@@ -403,18 +624,20 @@ const seed=()=>({
   {ten:'In bảng giá mới tháng 12',nguoi:'Vũ Thị Hạnh',han:'2026-11-20',pct:100,tt:'Hoàn thành'},
   {ten:'Bảo trì xe giao hàng',nguoi:'Lê Văn Đức',han:'2026-11-19',pct:0,tt:'Trễ hạn'}
  ],
- seq:1009, seqP:459, seqN:232
+ seq:1009, seqP:459, seqN:233
 });
 let D;
 try{D=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){D=seed()}
 const save=()=>localStorage.setItem(KEY,JSON.stringify(D));
 const fmt=n=>Math.round(n).toLocaleString('vi-VN')+'đ';
+const fmtTy=n=>n>=1e9?(n/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ':fmtTr(n);
 const fmtTr=n=>(n/1e6).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tr';
+function normS(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2200)}
 function resetDemo(){localStorage.removeItem(KEY);D=seed();save();renderAll();toast('Đã đặt lại dữ liệu mẫu ban đầu')}
 
 /* nav */
-const TITLES={baocao:['Báo cáo tổng hợp','Toàn cảnh kinh doanh tháng 11/2026'],banhang:['Bán hàng – Doanh thu','Đơn hàng và doanh thu bán bao bì'],thuchi:['Thu chi – Công nợ','Sổ thu chi và công nợ khách hàng / nhà cung cấp'],kho:['Nhập xuất tồn kho','29 mặt hàng bao bì · mã SP chuẩn theo nhóm'],chamcong:['Chấm công – Tính lương','Bảng công và bảng lương tháng 11/2026'],congviec:['Theo dõi công việc','Việc được giao, tiến độ và hạn hoàn thành']};
+const TITLES={baocao:['Báo cáo tổng hợp','Toàn cảnh kinh doanh tháng 11/2026'],banhang:['Bán hàng – Doanh thu','Đơn hàng và doanh thu bán bao bì'],thuchi:['Thu chi – Công nợ','Sổ thu chi và công nợ khách hàng / nhà cung cấp'],kho:['Nhập xuất tồn kho','250 mặt hàng · danh sách kho phiên bản sản phẩm 30/11/2026'],chamcong:['Chấm công – Tính lương','Bảng công và bảng lương tháng 11/2026'],congviec:['Theo dõi công việc','Việc được giao, tiến độ và hạn hoàn thành']};
 function toggleSide(force){
  const sb=document.getElementById('sidebar'),ov=document.getElementById('overlay');
  const open=typeof force==='boolean'?force:!sb.classList.contains('open');
@@ -443,21 +666,22 @@ function renderAll(){
   kpi('Doanh thu tháng 11','<span style="color:var(--org)">'+fmtTr(dtThang)+'</span>','<span class="up">▲ 12,4% so tháng 10</span>')+
   kpi('Đơn hàng tháng 11','128 đơn','<span class="up">▲ 9 đơn so tháng 10</span>')+
   kpi('Khách còn nợ',fmtTr(noKH),'4 khách đang có công nợ')+
-  kpi('Giá trị tồn kho',fmtTr(tonVal),D.sp.length+' mặt hàng · '+D.sp.filter(x=>x.ton<x.min).length+' sắp hết');
+  kpi('Giá trị tồn kho',fmtTy(tonVal),D.sp.length+' mặt hàng · '+D.sp.filter(x=>x.ton===0).length+' hết hàng · '+D.sp.filter(x=>x.ton>0&&x.ton<x.min).length+' sắp hết');
  /* chart */
  const mx=Math.max(...D.dt7.map(x=>x[1]));
  document.getElementById('chart7').innerHTML=D.dt7.map(x=>'<div class="bar"><b>'+x[1].toLocaleString('vi-VN')+' tr</b><i style="height:'+Math.round(x[1]/mx*78)+'px"></i><span>'+x[0]+'</span></div>').join('');
  /* top sp */
- const top=[...D.sp].sort((a,b)=>b.ban-a.ban).slice(0,5),mxb=top.length?top[0].ban:1;
- document.getElementById('topsp').innerHTML=top.map(x=>'<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span><b>'+x.ma+'</b> · '+x.ten+'</span><b>'+x.ban.toLocaleString('vi-VN')+'</b></div><div class="prog" style="margin-top:4px"><i style="width:'+Math.round(x.ban/mxb*100)+'%"></i></div></div>').join('');
+ const top=[...D.sp].map(x=>({x,v:x.ton*x.gia})).sort((a,b)=>b.v-a.v).slice(0,5),mxb=top.length?top[0].v:1;
+ document.getElementById('topsp').innerHTML=top.map(o=>'<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13.5px"><span><b>'+o.x.ma+'</b> · '+o.x.ten+'</span><b>'+fmtTy(o.v)+'</b></div><div class="prog" style="margin-top:4px"><i style="width:'+Math.round(o.v/mxb*100)+'%"></i></div></div>').join('');
  /* sắp hết */
- document.getElementById('sapHet').innerHTML=D.sp.filter(x=>x.ton<x.min).map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span>'+x.ten+'</span><span class="st st-r">Còn '+x.ton+'</span></div>').join('')||'<p class="mut">Không có mặt hàng nào sắp hết.</p>';
+ const lowList=D.sp.filter(x=>x.ton<x.min);
+ document.getElementById('sapHet').innerHTML=lowList.length?lowList.slice(0,8).map(x=>'<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span><b>'+x.ma+'</b> · '+x.ten+'</span>'+(x.ton===0?'<span class="st st-r">Hết hàng</span>':'<span class="st st-y">Còn '+x.ton+'</span>')+'</div>').join('')+(lowList.length>8?'<p class="mut" style="padding-top:8px">… và còn '+(lowList.length-8)+' mặt hàng nữa — xem đầy đủ ở tab Nhập xuất tồn kho.</p>':''):'<p class="mut">Không có mặt hàng nào sắp hết.</p>';
  /* trễ hạn */
  document.getElementById('treHan').innerHTML=D.viec.filter(v=>v.tt==='Trễ hạn').map(v=>'<div style="padding:7px 0;border-bottom:1px solid var(--line)"><b>'+v.ten+'</b><div class="mut">'+v.nguoi+' · Hạn '+v.han.split('-').reverse().join('/')+'</div></div>').join('')||'<p class="mut">Không có việc trễ hạn.</p>';
  /* bán hàng */
- const dtHomNay=D.don.filter(d=>d.ngay==='23/11').reduce((s,d)=>s+d.tien,0);
+ const dtHomNay=D.don.filter(d=>d.ngay==='30/11').reduce((s,d)=>s+d.tien,0);
  document.getElementById('kpiBan').innerHTML=
-  kpi('Doanh thu hôm nay',fmtTr(dtHomNay),'2 đơn · 23/11')+kpi('Doanh thu tháng 11',fmtTr(dtThang),'<span class="up">▲ 12,4%</span>')+
+  kpi('Doanh thu hôm nay',fmtTr(dtHomNay),'2 đơn · 30/11')+kpi('Doanh thu tháng 11',fmtTr(dtThang),'<span class="up">▲ 12,4%</span>')+
   kpi('Đơn chờ xử lý',D.don.filter(d=>d.tt==='Chờ xử lý').length+' đơn','Cần giao trong hôm nay')+kpi('Khách còn nợ',fmtTr(noKH),'Xem tab Thu chi – Công nợ');
  document.getElementById('tblDon').innerHTML='<tr><th>Mã đơn</th><th>Khách hàng</th><th>Sản phẩm</th><th>SL</th><th>Thành tiền</th><th>Trạng thái</th><th></th></tr>'+
   D.don.map((d,i)=>'<tr><td><b>'+d.ma+'</b><div class="mut">'+d.ngay+'</div></td><td>'+d.kh+'</td><td>'+d.sp+'</td><td>'+d.sl+'</td><td class="money">'+fmt(d.tien)+'</td><td><select onchange="setDonTT('+i+',this.value)" style="border:1.5px solid var(--line);border-radius:8px;padding:5px 6px;font-size:12.5px"><option '+(d.tt==='Chờ xử lý'?'selected':'')+'>Chờ xử lý</option><option '+(d.tt==='Đang giao'?'selected':'')+'>Đang giao</option><option '+(d.tt==='Đã giao'?'selected':'')+'>Đã giao</option><option '+(d.tt==='Đã hủy'?'selected':'')+'>Đã hủy</option></select></td><td><button class="btn sm ghost" onclick="delDon('+i+')">Xóa</button></td></tr>').join('');
@@ -477,15 +701,16 @@ function renderAll(){
   D.thuchi.map((x,i)=>'<tr><td>'+x.ngay+'</td><td><span class="st '+(x.loai==='Thu'?'st-g':'st-r')+'">'+x.loai+'</span></td><td>'+x.nd+'</td><td class="money" style="color:'+(x.loai==='Thu'?'var(--grn)':'var(--red)')+'">'+(x.loai==='Thu'?'+':'−')+fmt(x.tien)+'</td><td><button class="btn sm ghost" onclick="delTC('+i+')">Xóa</button></td></tr>').join('');
  /* kho */
  document.getElementById('kpiKho').innerHTML=
-  kpi('Tổng mặt hàng',D.sp.length+' mặt hàng','Bao bì dùng 1 lần')+kpi('Giá trị tồn kho',fmtTr(tonVal),'Theo giá bán')+
-  kpi('Sắp hết tồn',D.sp.filter(x=>x.ton<x.min).length+' mặt hàng','<span class="dn">Cần nhập thêm</span>')+kpi('Phiếu nhập/xuất tuần','9 phiếu','5 nhập · 4 xuất');
+  kpi('Tổng mặt hàng',D.sp.length+' mặt hàng','Bao bì dùng 1 lần')+kpi('Giá trị tồn kho',fmtTy(tonVal),'Theo giá bán · file 30/11')+
+  kpi('Hết hàng / sắp hết',D.sp.filter(x=>x.ton===0).length+' / '+D.sp.filter(x=>x.ton>0&&x.ton<x.min).length+' mặt hàng','<span class="dn">Theo mức tồn tối thiểu</span>')+kpi('Phiếu nhập/xuất tuần','9 phiếu','5 nhập · 4 xuất');
  const flt=(document.getElementById('fltNhom')||{}).value||'';
+ const q=normS((document.getElementById('fltQ')||{}).value||'');
  const nhoms=[...new Set(D.sp.map(x=>x.nhom))];
  const sel=document.getElementById('fltNhom');
  if(sel&&sel.options.length<=1){nhoms.forEach(n=>{const o=document.createElement('option');o.value=n;o.textContent=n;sel.appendChild(o)});sel.value=flt}
  const dl=document.getElementById('dlNhom');if(dl)dl.innerHTML=nhoms.map(n=>'<option value="'+n+'">').join('');
- document.getElementById('tblKho').innerHTML='<tr><th>Mã SP</th><th>Sản phẩm</th><th>Nhóm · ĐVT · Quy cách</th><th>Giá nhập</th><th>Giá bán</th><th>Lãi</th><th>Tồn kho</th><th>Trạng thái</th><th>Nhập / Xuất</th><th>Sửa / Xóa</th></tr>'+
-  D.sp.map((x,i)=>({x,i})).filter(o=>!flt||o.x.nhom===flt).map(o=>{const x=o.x,i=o.i;return '<tr><td><b>'+x.ma+'</b></td><td><b>'+x.ten+'</b></td><td class="mut">'+x.nhom+'<br>'+x.dvt+' · '+x.quy+'</td><td>'+fmt(x.gn)+'</td><td class="money">'+fmt(x.gia)+'</td><td>'+Math.round((x.gia-x.gn)/x.gn*100)+'%</td><td><b>'+x.ton.toLocaleString('vi-VN')+'</b> '+x.dvt+'</td><td>'+(x.ton<x.min?'<span class="st st-r">Sắp hết</span>':'<span class="st st-g">Đủ hàng</span>')+'</td><td style="white-space:nowrap"><button class="btn sm navy" onclick="moveStock('+i+',50)">+ Nhập 50</button> <button class="btn sm ghost" onclick="moveStock('+i+',-50)">− Xuất 50</button></td><td style="white-space:nowrap"><button class="btn sm ghost" onclick="editSP('+i+')">Sửa</button> <button class="btn sm ghost" onclick="delSP('+i+')">Xóa</button></td></tr>'}).join('');
+ document.getElementById('tblKho').innerHTML='<tr><th>Mã SP</th><th>Sản phẩm</th><th>Nhóm · ĐVT · Quy cách</th><th>Giá nhập</th><th>Giá bán</th><th>Lãi</th><th>Tồn kho</th><th>Có thể bán</th><th>Đang giao dịch</th><th>Trạng thái</th><th>Nhập / Xuất</th><th>Sửa / Xóa</th></tr>'+
+  D.sp.map((x,i)=>({x,i})).filter(o=>(!flt||o.x.nhom===flt)&&(!q||normS(o.x.ten+' '+o.x.ma).includes(q))).map(o=>{const x=o.x,i=o.i;return '<tr><td><b>'+x.ma+'</b></td><td><b>'+x.ten+'</b></td><td class="mut">'+x.nhom+'<br>'+x.dvt+' · '+x.quy+'</td><td>'+(x.gn?fmt(x.gn):'—')+'</td><td class="money">'+(x.gia?fmt(x.gia):'<span class="mut">Chưa có giá</span>')+'</td><td>'+(x.gn&&x.gia?Math.round((x.gia-x.gn)/x.gn*100)+'%':'—')+'</td><td><b>'+x.ton.toLocaleString('vi-VN')+'</b> '+x.dvt+'</td><td>'+(x.ctb!=null?x.ctb: x.ton).toLocaleString('vi-VN')+'</td><td>'+(x.dgd?x.dgd.toLocaleString('vi-VN'):'—')+'</td><td>'+(x.ton===0?'<span class="st st-r">Hết hàng</span>':x.ton<x.min?'<span class="st st-y">Sắp hết</span>':'<span class="st st-g">Đủ hàng</span>')+'</td><td style="white-space:nowrap"><button class="btn sm navy" onclick="moveStock('+i+',50)">+ Nhập 50</button> <button class="btn sm ghost" onclick="moveStock('+i+',-50)">− Xuất 50</button></td><td style="white-space:nowrap"><button class="btn sm ghost" onclick="editSP('+i+')">Sửa</button> <button class="btn sm ghost" onclick="delSP('+i+')">Xóa</button></td></tr>'}).join('');
  document.getElementById('tblPhieu').innerHTML='<tr><th>Mã phiếu</th><th>Loại</th><th>Nội dung</th><th>Ngày</th></tr>'+
   D.phieu.map(p=>'<tr><td><b>'+p.ma+'</b></td><td><span class="st '+(p.loai==='Nhập'?'st-b':'st-y')+'">'+p.loai+'</span></td><td>'+p.nd+'</td><td>'+p.ngay+'</td></tr>').join('');
  /* chấm công – lương */
@@ -516,22 +741,22 @@ function addOrder(){
  const i=+document.getElementById('od_sp').value,sl=Math.max(1,+document.getElementById('od_sl').value||1),sp=D.sp[i];
  if(!sp){toast('Chưa có sản phẩm nào — thêm sản phẩm ở tab Kho trước nhé');return}
  if(sl>sp.ton){toast('Không đủ tồn: '+sp.ten+' chỉ còn '+sp.ton);return}
- sp.ton-=sl;sp.ban+=sl;
- D.don.unshift({ma:'DH-'+(D.seq++),kh,sp:sp.ma+' · '+sp.ten,sl,tien:sl*sp.gia,tt:'Chờ xử lý',ngay:'23/11'});
- D.phieu.unshift({ma:'PX-'+(D.seqP++),loai:'Xuất',nd:sp.ma+' · '+sp.ten+' −'+sl+' · Đơn mới',ngay:'23/11'});
+ sp.ton-=sl;sp.ctb=Math.max(0,(sp.ctb!=null?sp.ctb:sp.ton)-sl);sp.ban+=sl;
+ D.don.unshift({ma:'DH-'+(D.seq++),kh,sp:sp.ma+' · '+sp.ten,sl,tien:sl*sp.gia,tt:'Chờ xử lý',ngay:'30/11'});
+ D.phieu.unshift({ma:'PX-'+(D.seqP++),loai:'Xuất',nd:sp.ma+' · '+sp.ten+' −'+sl+' · Đơn mới',ngay:'30/11'});
  save();renderAll();toast('Đã tạo đơn '+fmt(sl*sp.gia)+' và trừ tồn kho');
 }
 function addThuChi(){
  const tien=+document.getElementById('tc_tien').value||0,nd=document.getElementById('tc_nd').value.trim();
  if(!tien||!nd){toast('Nhập đủ số tiền và nội dung nhé');return}
- D.thuchi.unshift({ngay:'23/11',loai:document.getElementById('tc_loai').value,nd,tien});
+ D.thuchi.unshift({ngay:'30/11',loai:document.getElementById('tc_loai').value,nd,tien});
  save();renderAll();toast('Đã lưu phiếu '+document.getElementById('tc_loai').value.toLowerCase()+' '+fmt(tien));
 }
 function moveStock(i,d){
  const sp=D.sp[i];
  if(d<0&&sp.ton+d<0){toast('Tồn không đủ để xuất');return}
- sp.ton+=d;
- D.phieu.unshift({ma:(d>0?'PN-':'PX-')+(d>0?D.seqN++:D.seqP++),loai:d>0?'Nhập':'Xuất',nd:sp.ma+' · '+sp.ten+' '+(d>0?'+':'−')+Math.abs(d)+' · Thao tác demo',ngay:'23/11'});
+ sp.ton+=d;sp.ctb=Math.max(0,(sp.ctb!=null?sp.ctb:sp.ton)+d);
+ D.phieu.unshift({ma:(d>0?'PN-':'PX-')+(d>0?D.seqN++:D.seqP++),loai:d>0?'Nhập':'Xuất',nd:sp.ma+' · '+sp.ten+' '+(d>0?'+':'−')+Math.abs(d)+' · Thao tác demo',ngay:'30/11'});
  save();renderAll();toast((d>0?'Đã nhập +':'Đã xuất −')+Math.abs(d)+' · '+sp.ten);
 }
 function setTask(i,v){D.viec[i].tt=v;if(v==='Hoàn thành')D.viec[i].pct=100;save();renderAll();toast('Đã cập nhật trạng thái công việc')}
@@ -550,7 +775,7 @@ function payNo(){
  if(!sel||!tien){toast('Chọn đối tác và nhập số tiền nhé');return}
  const parts=sel.split(':');const loai=parts[0],idx=+parts[1];const arr=loai==='KH'?D.noKH:D.noNCC;const x=arr[idx];
  const con=x.tong-x.tra;const tra=Math.min(tien,con);x.tra+=tra;
- D.thuchi.unshift({ngay:'23/11',loai:loai==='KH'?'Thu':'Chi',nd:(loai==='KH'?'Thu nợ khách ':'Trả nợ NCC ')+x.ten,tien:tra});
+ D.thuchi.unshift({ngay:'30/11',loai:loai==='KH'?'Thu':'Chi',nd:(loai==='KH'?'Thu nợ khách ':'Trả nợ NCC ')+x.ten,tien:tra});
  save();renderAll();toast('Đã ghi nhận '+fmt(tra)+' · '+x.ten);
 }
 function addNo(){
@@ -569,7 +794,7 @@ function saveSP(){
  if(!ma||!ten||!gia){toast('Nhập đủ Mã SP, Tên và Giá bán nhé');return}
  const ei=+document.getElementById('sp_edit').value;
  const dup=D.sp.findIndex((x,i)=>x.ma===ma&&i!==ei);if(dup>=0){toast('Mã '+ma+' đã có — chọn Sửa ở dòng sản phẩm đó');return}
- const rec={ma,ten,nhom:document.getElementById('sp_nhom').value.trim()||'Khác',dvt:document.getElementById('sp_dvt').value.trim()||'cái',quy:document.getElementById('sp_quy').value.trim()||'—',gn,gia,ton:+document.getElementById('sp_ton').value||0,min:+document.getElementById('sp_min').value||0,ban:ei>=0?D.sp[ei].ban:0};
+ const tonV=+document.getElementById('sp_ton').value||0;const rec={ma,ten,nhom:document.getElementById('sp_nhom').value.trim()||'Khác',dvt:document.getElementById('sp_dvt').value.trim()||'cái',quy:document.getElementById('sp_quy').value.trim()||'—',gn,gia,ton:tonV,ctb:ei>=0?Math.max(0,(D.sp[ei].ctb!=null?D.sp[ei].ctb:D.sp[ei].ton)+(tonV-D.sp[ei].ton)):tonV,dgd:ei>=0?(D.sp[ei].dgd||0):0,min:+document.getElementById('sp_min').value||0,ban:ei>=0?D.sp[ei].ban:0};
  if(ei>=0)D.sp[ei]=rec;else D.sp.push(rec);
  save();renderAll();clearSPForm();toast('Đã lưu sản phẩm '+ma);
 }
