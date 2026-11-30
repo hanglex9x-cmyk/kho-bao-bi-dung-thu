@@ -297,6 +297,12 @@ html,body{overflow-x:hidden;overscroll-behavior:none}
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* ---- O nhap tien: tu chen dau phay hang nghin khi go (vd 1,000,000) ---- */
+function parseAmt(v){if(v==null)return 0;const n=Number(String(v).replace(/[^\d.\-]/g,""));return isFinite(n)?n:0}
+function fmtAmtDisplay(v){let str=String(v==null?"":v).replace(/[^\d.]/g,"");if(!str)return "";const parts=str.split(".");let ip=parts[0].replace(/^0+(?=\d)/,"");ip=ip.replace(/\B(?=(\d{3})+(?!\d))/g,",");return parts.length>1?ip+"."+parts[1]:ip}
+function fmtAmtInput(el){const raw=el.value;const caret=el.selectionStart||0;const before=raw.slice(0,caret).replace(/[^\d.]/g,"").length;const f=fmtAmtDisplay(raw);if(f===raw)return;el.value=f;let pos=0,count=0;while(pos<f.length&&count<before){if(/[\d.]/.test(f[pos]))count++;pos++}try{el.setSelectionRange(pos,pos)}catch(e){}}
+function fmtAmtSweep(){document.querySelectorAll(".amt-inp").forEach(el=>{if(el!==document.activeElement&&el.value)el.value=fmtAmtDisplay(el.value)})}
+document.addEventListener("input",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("amt-inp"))fmtAmtInput(e.target)},true);
 const fmtN=n=>{n=Number(n)||0;return n.toLocaleString("vi-VN",{maximumFractionDigits:2})};
 const fmtMoney=n=>fmtN(n)+" đ";
 const todayStr=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
@@ -424,7 +430,7 @@ function pagerHTML(key,pg,onFn){if(pg.total<=1)return '<div class="pager"><span>
  '<button '+(pg.page>=pg.total?"disabled":"")+' onclick="'+onFn+'('+(pg.page+1)+')">›</button><button '+(pg.page>=pg.total?"disabled":"")+' onclick="'+onFn+'('+pg.total+')">»</button></div>'}
 /* ================= Modal ================= */
 function openModal(html,wide){$("#modalRoot").innerHTML='<div class="modal-back" id="modalBack"><div class="modal'+(wide?" wide":"")+'" role="dialog">'+html+"</div></div>";
- $("#modalBack").addEventListener("mousedown",e=>{if(e.target.id==="modalBack")closeModal()})}
+ $("#modalBack").addEventListener("mousedown",e=>{if(e.target.id==="modalBack")closeModal()});fmtAmtSweep()}
 function closeModal(){$("#modalRoot").innerHTML="";document.removeEventListener("keydown",comboKeys)}
 function mHead(title){return '<div class="mhead"><span style="flex:1">'+esc(title)+'</span><button class="icon-btn" onclick="closeModal()" aria-label="Đóng">✕</button></div>'}
 let confirmCb=null;
@@ -548,15 +554,15 @@ function productForm(id){const p=id?prodById(id):null;
  '<div class="field"><label>Nhóm lớn *</label><select id="pf-big">'+BIG_GROUPS.map(g=>'<option value="'+esc(g)+'" '+((p?pBig(p):"Bao bì")===g?"selected":"")+">"+esc(g)+"</option>").join("")+'</select></div>'+
  '<div class="field"><label>Nhóm nhỏ (nhà cung cấp)</label><input id="pf-cat" list="pf-cat-list" value="'+esc(p?pSub(p):"Chưa phân loại")+'" autocomplete="off"><datalist id="pf-cat-list"></datalist><div class="hint">Chọn nhóm nhỏ có sẵn trong nhóm lớn, hoặc gõ tên nhà cung cấp mới.</div></div>'+
  '<div class="field"><label>Đơn vị tính</label><input id="pf-unit" value="'+esc(p?p.unit:"kg")+'"></div>'+
- '<div class="field"><label>Giá vốn (đ)</label><input id="pf-cost" type="number" min="0" step="any" value="'+(p?p.cost:0)+'"></div>'+
- '<div class="field"><label>Giá bán (đ)</label><input id="pf-price" type="number" min="0" step="any" value="'+(p?p.price:0)+'"></div>'+
+ '<div class="field"><label>Giá vốn (đ)</label><input id="pf-cost" type="text" inputmode="numeric" class="amt-inp" value="'+(p?p.cost:0)+'"></div>'+
+ '<div class="field"><label>Giá bán (đ)</label><input id="pf-price" type="text" inputmode="numeric" class="amt-inp" value="'+(p?p.price:0)+'"></div>'+
  '<div class="field"><label>Tồn tối thiểu</label><input id="pf-min" type="number" min="0" step="any" value="'+(p?p.min:0)+'"></div>'+
  '</div></div><div class="mfoot"><button type="button" class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu sản phẩm</button></div></form>');
  const fillSubList=()=>{const dl=$("#pf-cat-list");if(dl)dl.innerHTML=subGroupsOf($("#pf-big").value).map(g=>'<option value="'+esc(g)+'">').join("")};
  fillSubList();
  $("#pf-big").addEventListener("change",fillSubList);
  $("#prodForm").addEventListener("submit",e=>{e.preventDefault();
-  const data={code:$("#pf-code").value.trim(),name:$("#pf-name").value.trim(),big:$("#pf-big").value,cat:$("#pf-cat").value.trim()||"Chưa phân loại",unit:$("#pf-unit").value.trim()||"kg",cost:Number($("#pf-cost").value)||0,price:Number($("#pf-price").value)||0,min:Number($("#pf-min").value)||0};
+  const data={code:$("#pf-code").value.trim(),name:$("#pf-name").value.trim(),big:$("#pf-big").value,cat:$("#pf-cat").value.trim()||"Chưa phân loại",unit:$("#pf-unit").value.trim()||"kg",cost:parseAmt($("#pf-cost").value),price:parseAmt($("#pf-price").value),min:Number($("#pf-min").value)||0};
   if(!data.code||!data.name){toast("Vui lòng nhập mã và tên sản phẩm.",true);return}
   const dup=allProducts().find(x=>fold(x.code)===fold(data.code)&&String(x.id)!==String(id));if(dup){toast("Mã hàng đã tồn tại.",true);return}
   if(p){if(String(p.id).startsWith("x")){const ep=DB.extraProducts.find(x=>x.id===p.id);Object.assign(ep,data)}else DB.productEdits[p.id]=Object.assign({},DB.productEdits[p.id]||{},data);
@@ -672,7 +678,7 @@ function lineRowHTML(kind,l){const idx=formLines.indexOf(l);
  return '<tr data-li="'+idx+'"><td style="min-width:230px">'+comboHTML("lp-"+idx,l.name||"","Gõ mã hoặc tên sản phẩm…",kind==="import"?"productCost":"product")+'<div class="lstock"></div></td>'+
  '<td style="width:104px"><input class="lq" type="number" min="0" step="any" value="'+(l.qty||"")+'"><div class="stk-hint"></div></td>'+
  '<td style="width:90px"><input value="'+esc(l.unit||"")+'" class="lu" readonly tabindex="-1"></td>'+
- '<td style="width:130px"><input class="lpr" type="number" min="0" step="any" value="'+(l.price||"")+'"></td>'+
+ '<td style="width:130px"><input class="lpr amt-inp" type="text" inputmode="numeric" value="'+(l.price||"")+'"></td>'+
  '<td class="num lt" style="width:130px">'+fmtMoney((Number(l.qty)||0)*(Number(l.price)||0))+"</td>"+
  '<td style="width:36px"><button type="button" class="abtn red" onclick="removeLine(this)">✕</button></td></tr>'}
 function renderLineRows(kind){const tb=$("#lineRows");if(!tb)return;tb.innerHTML=formLines.map(l=>lineRowHTML(kind,l)).join("");
@@ -680,11 +686,11 @@ function renderLineRows(kind){const tb=$("#lineRows");if(!tb)return;tb.innerHTML
   inp.addEventListener("combo-picked",()=>{const p=prodById(inp.dataset.pick);if(!p)return;l.productId=p.id;l.name=p.name;l.unit=p.unit;
    if(!l.price)l.price=(kind==="import"?p.cost:p.price);row.querySelector(".lu").value=p.unit;row.querySelector(".lpr").value=l.price||"";updateLineAmt(row,l);refreshLineStocks(kind)});
   row.querySelector(".lq").addEventListener("input",e=>{l.qty=Number(e.target.value)||0;updateLineAmt(row,l);refreshLineStocks(kind)});
-  row.querySelector(".lpr").addEventListener("input",e=>{l.price=Number(e.target.value)||0;updateLineAmt(row,l)})});
+  row.querySelector(".lpr").addEventListener("input",e=>{l.price=parseAmt(e.target.value);updateLineAmt(row,l)})});
  refreshLineStocks(kind);updateFormTotal()}
 function updateLineAmt(row,l){row.querySelector(".lt").textContent=fmtMoney((Number(l.qty)||0)*(Number(l.price)||0));updateFormTotal()}
 function updateFormTotal(){const tot=formLines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0);const el=$("#formTotal");if(el)el.textContent=fmtMoney(tot);
- const dEl=$("#docDiscount");if(dEl){const g=$("#docGrand");if(g)g.textContent=fmtMoney(tot-(Number(dEl.value)||0))}}
+ const dEl=$("#docDiscount");if(dEl){const g=$("#docGrand");if(g)g.textContent=fmtMoney(tot-(parseAmt(dEl.value)))}fmtAmtSweep()}
 /* ---- Chặn bán âm: Đơn hàng và Phiếu xuất không được vượt số tồn ----
    Mỗi dòng hàng hiện "Còn: X" ngay dưới tên SP; dòng nào đặt/xuất quá tồn sẽ đỏ lên
    và nút Lưu bị chặn kèm thông báo rõ tên SP + số còn lại. Không có nút tắt, áp dụng mọi vai trò.
@@ -717,7 +723,7 @@ function txForm(kind,editId){const t=editId?DB.txs.find(x=>x.id===editId):null;
  '<div class="field"><label>'+(kind==="transfer"?"Kho đi *":"Kho *")+'</label><select id="txf-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(t&&t.warehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>"+
  (kind==="transfer"?'<div class="field"><label>Kho đến *</label><select id="txf-towh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(t&&t.toWarehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>":"")+
  (kind!=="transfer"?'<div class="field"><label>'+(kind==="import"?"Nhà cung cấp":"Khách hàng")+' (gõ để tìm, để trống = lẻ)</label>'+comboHTML("txf-partner",t?partnerById(t.partnerId)?.name||"":"","Gõ tên khách hàng…","partnerAny")+"</div>":"")+
- (kind!=="transfer"?'<div class="field"><label>'+(kind==="return"?"Đã hoàn tiền cho khách (đ)":"Đã thanh toán ngay (đ)")+'</label><input id="txf-paid" type="number" min="0" step="any" value="'+(t?t.paidAmount||0:0)+'"></div>':"")+
+ (kind!=="transfer"?'<div class="field"><label>'+(kind==="return"?"Đã hoàn tiền cho khách (đ)":"Đã thanh toán ngay (đ)")+'</label><input id="txf-paid" type="text" inputmode="numeric" class="amt-inp" value="'+(t?t.paidAmount||0:0)+'"></div>':"")+
  '<div class="field full"><label>Ghi chú</label><input id="txf-note" value="'+esc(t?(t.note||""):"")+'"></div>'+
  ((kind==="export"||kind==="transfer")?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Không xuất quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được.</div></div>':"")+
  '</div>'+(kind==="return"?'<div class="fgrid"><div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Phiếu trả hàng: khi <b>Duyệt</b>, hàng sẽ <b>về lại kho</b> và tiền hàng trả được <b>trừ vào công nợ</b> của khách. Phần tiền đã hoàn mặt cho khách nhập ở ô <b>Đã hoàn tiền cho khách</b> — khoản này ra khỏi quỹ và hiện ở mục Thu chi.</div></div></div>':"")+'<div class="section-title">Dòng hàng</div>'+
@@ -743,7 +749,7 @@ function saveTxForm(kind,t){const{lines,bad}=collectLines();
  const whId=$("#txf-wh").value;let partner=null;
  if(kind!=="transfer"){const pin=$("#txf-partner");partner=pin.value.trim()?resolvePartner(pin,true):null;
   if(pin.value.trim()&&!partner){toast("Không xác định được khách hàng.",true);return}}
- const data={date:$("#txf-date").value,warehouseId:whId,toWarehouseId:kind==="transfer"?$("#txf-towh").value:"",partnerId:partner?partner.id:"",note:$("#txf-note").value.trim(),paidAmount:kind!=="transfer"?(Number($("#txf-paid").value)||0):0,lines};
+ const data={date:$("#txf-date").value,warehouseId:whId,toWarehouseId:kind==="transfer"?$("#txf-towh").value:"",partnerId:partner?partner.id:"",note:$("#txf-note").value.trim(),paidAmount:kind!=="transfer"?(parseAmt($("#txf-paid").value)):0,lines};
  if(kind==="transfer"&&data.warehouseId===data.toWarehouseId){toast("Kho đi và kho đến phải khác nhau.",true);return}
  if(kind==="export"||kind==="transfer"){const ov=findOverStock(lines,"wh",whId);if(ov){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", phiếu cần "+fmtN(ov.need)+". Hãy giảm số lượng hoặc nhập thêm hàng trước.",true);return}}
  const total=lines.reduce((s,l)=>s+l.qty*l.price,0);
@@ -1194,7 +1200,7 @@ function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===
  '<div class="field"><label>Ngày *</label><input id="docf-date" type="date" value="'+(d?d.date:todayStr())+'" required></div>'+
  (kind==="quote"?'<div class="field"><label>Hiệu lực đến</label><input id="docf-valid" type="date" value="'+(d?d.validUntil||"":"")+'"></div>':"")+
  '<div class="field"><label>Khách hàng</label>'+comboHTML("docf-partner",base?partnerById(base.partnerId)?.name||"":"","Gõ tên khách hàng…","partner")+'<button type="button" class="btn sm" id="addCustBtn" style="margin-top:6px" onclick="document.getElementById(\'newCustWrap\').hidden=false;this.style.display=\'none\';document.getElementById(\'nc-name\').focus()">+ Thêm khách hàng mới</button></div>'+'<div class="field full" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px">'+'<div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div>'+'<div class="fgrid">'+'<div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div>'+'<div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div>'+'<div class="field"><label>Địa chỉ</label><input id="nc-addr"></div>'+'<div class="field"><label>Ghi chú</label><input id="nc-note"></div>'+'</div><div style="margin-top:8px;display:flex;gap:8px">'+'<button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button>'+'<button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button>'+'</div></div></div>'+
- '<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="number" min="0" step="any" value="'+(base?base.discount||0:0)+'"></div>'+
+ '<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="'+(base?base.discount||0:0)+'"></div>'+
  '<div class="field full"><label>Ghi chú</label><input id="docf-note" value="'+esc(base?(base.note||""):"")+'"></div>'+
  (kind==="order"?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Đơn không được bán quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được. Hàng chưa có tồn thì vào mục <b>Tồn kho</b> nhập tồn đầu trước.</div></div>':"")+
  '</div><div class="section-title">Dòng hàng</div>'+
@@ -1224,7 +1230,7 @@ function saveDocForm(kind,d,withInvoice){const{lines,bad}=collectLines();
  if(bad){toast("Dòng "+bad+" chưa chọn đúng sản phẩm trong gợi ý.",true);return}
  if(!lines.length){toast("Chứng từ cần ít nhất 1 dòng hàng có số lượng.",true);return}
  const pin=$("#docf-partner");const partner=pin.value.trim()?resolvePartner(pin,true):null;
- const discount=Number($("#docDiscount").value)||0;
+ const discount=parseAmt($("#docDiscount").value);
  const sub=lines.reduce((s,l)=>s+l.qty*l.price,0);if(discount>sub){toast("Chiết khấu vượt tổng tiền hàng.",true);return}
  if(kind==="order"){const _wEl=$("#coWhSel");const ov=findOverStock(lines,_wEl?"wh":"total",_wEl?_wEl.value:"");if(ov){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", đơn cần "+fmtN(ov.need)+". Hãy giảm số lượng, hoặc nhập hàng / nhập tồn đầu ở mục Tồn kho trước.",true);return}}
  const data={date:$("#docf-date").value,partnerId:partner?partner.id:"",discount,note:$("#docf-note").value.trim(),lines};if(kind==="order"){const _wEl2=$("#coWhSel");if(_wEl2&&_wEl2.value)data.warehouseId=_wEl2.value}
@@ -1267,12 +1273,12 @@ function docPaymentForm(docId){const d=DB.docs.find(x=>x.id===docId);if(!d)retur
  if(remain<=0){toast("Chứng từ này đã được trả đủ.",true);return}
  openModal(mHead("Ghi nhận thanh toán — "+d.code)+'<form id="dPayForm"><div class="mbody"><div class="fgrid">'+
  '<div class="field"><label>Ngày trả</label><input id="dpf-date" type="date" value="'+todayStr()+'"></div>'+
- '<div class="field"><label>Số tiền trả lần này (đ) *</label><input id="dpf-amount" type="number" min="0" step="any" value="'+remain+'" required><div class="hint">Tổng tiền: '+fmtMoney(docTotal(d))+' · Đã trả: '+fmtMoney(docPaid(d))+' · Còn nợ: <b>'+fmtMoney(remain)+'</b>. Số tiền ghi không được vượt quá số còn nợ.</div></div>'+
+ '<div class="field"><label>Số tiền trả lần này (đ) *</label><input id="dpf-amount" type="text" inputmode="numeric" class="amt-inp" value="'+remain+'" required><div class="hint">Tổng tiền: '+fmtMoney(docTotal(d))+' · Đã trả: '+fmtMoney(docPaid(d))+' · Còn nợ: <b>'+fmtMoney(remain)+'</b>. Số tiền ghi không được vượt quá số còn nợ.</div></div>'+
  '<div class="field"><label>Hình thức thanh toán</label><select id="dpf-method"><option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option><option value="other">Khác</option></select></div>'+
  '<div class="field"><label>Ghi chú</label><input id="dpf-note" placeholder="Ví dụ: trả lần 1, đặt cọc trước…"></div>'+
  '</div></div><div class="mfoot"><button type="button" class="btn" onclick="docDetail(\''+d.id+'\')">Quay lại</button><button class="btn primary" type="submit">Lưu lần thanh toán</button></div></form>');
  $("#dPayForm").addEventListener("submit",e=>{e.preventDefault();
-  const amount=Number($("#dpf-amount").value)||0;
+  const amount=parseAmt($("#dpf-amount").value);
   const remNow=Math.max(0,docTotal(d)-docPaid(d));
   if(!(amount>0)){toast("Nhập số tiền trả hợp lệ.",true);return}
   if(amount>remNow){toast("Số tiền vượt quá số còn nợ ("+fmtMoney(remNow)+").",true);return}
@@ -1435,11 +1441,11 @@ function adjustmentForm(pid,side){const p=partnerById(pid);if(!p)return;const d=
  '<div class="field"><label>Phía công nợ</label><select id="adjf-side"><option value="receivable" '+(side==="receivable"?"selected":"")+'>Phải thu — khách nợ mình</option><option value="payable" '+(side==="payable"?"selected":"")+'>Phải trả — mình nợ NCC</option></select><div class="hint">Số nợ hiện tại của phía đang chọn: '+fmtMoney(Math.max(0,cur))+"</div></div>"+
  '<div class="field"><label>Loại điều chỉnh</label><select id="adjf-dir"><option value="inc">Tăng nợ</option><option value="dec">Giảm nợ</option></select></div>'+
  '<div class="field"><label>Ngày ghi nhận</label><input id="adjf-date" type="date" value="'+todayStr()+'"></div>'+
- '<div class="field"><label>Số tiền điều chỉnh (đ) *</label><input id="adjf-amount" type="number" min="0" step="any" required></div>'+
+ '<div class="field"><label>Số tiền điều chỉnh (đ) *</label><input id="adjf-amount" type="text" inputmode="numeric" class="amt-inp" required></div>'+
  '<div class="field full"><label>Lý do / ghi chú</label><input id="adjf-note" placeholder="Ví dụ: điều chỉnh công nợ đầu kỳ, sửa sai số liệu…"></div>'+
  '</div></div><div class="mfoot"><button type="button" class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu điều chỉnh</button></div></form>');
  $("#adjForm").addEventListener("submit",e=>{e.preventDefault();
-  const sd=$("#adjf-side").value,dir=$("#adjf-dir").value,amount=Number($("#adjf-amount").value)||0;
+  const sd=$("#adjf-side").value,dir=$("#adjf-dir").value,amount=parseAmt($("#adjf-amount").value);
   if(!(amount>0)){toast("Nhập số tiền điều chỉnh hợp lệ.",true);return}
   const dd=partnerDebt(pid);const curBal=sd==="payable"?dd.payable:dd.receivable;
   if(dir==="dec"&&amount>Math.max(0,curBal)){toast("Giảm nợ vượt quá số nợ hiện tại ("+fmtMoney(Math.max(0,curBal))+").",true);return}
@@ -1456,11 +1462,11 @@ function paymentForm(pid,presetKind){const p=partnerById(pid);const d=partnerDeb
  openModal(mHead("Ghi thu / chi — "+p.name)+'<form id="payForm"><div class="mbody"><div class="fgrid">'+
  '<div class="field"><label>Loại</label><select id="payf-kind"><option value="receipt" '+(defKind==="receipt"?"selected":"")+'>Thu tiền khách trả</option><option value="payment" '+(defKind==="payment"?"selected":"")+'>Chi trả nhà cung cấp</option></select><div class="hint">Hiện còn nợ: khách nợ '+fmtMoney(Math.max(0,d.receivable))+" · nợ NCC "+fmtMoney(Math.max(0,d.payable))+"</div></div>"+
  '<div class="field"><label>Ngày</label><input id="payf-date" type="date" value="'+todayStr()+'"></div>'+
- '<div class="field"><label>Số tiền *</label><input id="payf-amount" type="number" min="0" step="any" required></div>'+
+ '<div class="field"><label>Số tiền *</label><input id="payf-amount" type="text" inputmode="numeric" class="amt-inp" required></div>'+
  '<div class="field"><label>Hình thức</label><select id="payf-method"><option value="cash">Tiền mặt</option><option value="bank">Chuyển khoản</option><option value="other">Khác</option></select></div>'+
  '<div class="field full"><label>Ghi chú</label><input id="payf-note"></div></div></div>'+
  '<div class="mfoot"><button type="button" class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu phiếu thu / chi</button></div></form>');
- $("#payForm").addEventListener("submit",e=>{e.preventDefault();const kind=$("#payf-kind").value,amount=Number($("#payf-amount").value)||0;
+ $("#payForm").addEventListener("submit",e=>{e.preventDefault();const kind=$("#payf-kind").value,amount=parseAmt($("#payf-amount").value);
   if(!(amount>0)){toast("Nhập số tiền hợp lệ.",true);return}
   const dd=partnerDebt(pid);const limit=kind==="receipt"?Math.max(0,dd.receivable):Math.max(0,dd.payable);
   if(amount>limit){toast("Số tiền vượt quá số còn nợ ("+fmtMoney(limit)+").",true);return}
@@ -1676,14 +1682,14 @@ function cashForm(editId){
  '<div class="field"><label>Ngày</label><input id="cf-date" type="date" value="'+esc(e?e.date:todayStr())+'"></div>'+
  '<div class="field"><label>Loại</label><select id="cf-kind"><option value="thu" '+(kind==="thu"?"selected":"")+'>Thu tiền vào</option><option value="chi" '+(kind==="chi"?"selected":"")+'>Chi tiền ra</option></select></div>'+
  '<div class="field"><label>Hạng mục</label><select id="cf-cat"></select></div>'+
- '<div class="field"><label>Số tiền (đ) *</label><input id="cf-amount" type="number" min="0" step="any" value="'+(e?e.amount:"")+'" required></div>'+
+ '<div class="field"><label>Số tiền (đ) *</label><input id="cf-amount" type="text" inputmode="numeric" class="amt-inp" value="'+(e?e.amount:"")+'" required></div>'+
  '<div class="field"><label>Hình thức</label><select id="cf-method"><option value="cash" '+(e&&e.method==="cash"?"selected":"")+'>Tiền mặt</option><option value="bank" '+(e&&e.method==="bank"?"selected":"")+'>Chuyển khoản</option><option value="other" '+(e&&e.method==="other"?"selected":"")+'>Khác</option></select></div>'+
  '<div class="field"><label>Người / đối tác</label><input id="cf-party" value="'+esc(e?e.party||"":"")+'" placeholder="VD: Anh Thắng, Nhà xe…"></div>'+
  '<div class="field full"><label>Ghi chú</label><input id="cf-note" value="'+esc(e?e.note||"":"")+'"></div>'+
  '</div></div><div class="mfoot"><button class="btn" type="button" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu phiếu</button></div></form>');
  const fillCats=()=>{const k=$("#cf-kind").value;const cats=k==="thu"?CF_CATS_THU:CF_CATS_CHI;$("#cf-cat").innerHTML=cats.map(c=>'<option value="'+esc(c)+'" '+(e&&e.category===c?"selected":"")+">"+esc(c)+"</option>").join("")};
  fillCats();$("#cf-kind").addEventListener("change",fillCats);
- $("#cfForm").addEventListener("submit",ev=>{ev.preventDefault();const amt=Number($("#cf-amount").value)||0;if(!(amt>0)){toast("Nhập số tiền hợp lệ.",true);return}
+ $("#cfForm").addEventListener("submit",ev=>{ev.preventDefault();const amt=parseAmt($("#cf-amount").value);if(!(amt>0)){toast("Nhập số tiền hợp lệ.",true);return}
   if(!Array.isArray(DB.cashEntries))DB.cashEntries=[];
   const rec={date:$("#cf-date").value||todayStr(),kind:$("#cf-kind").value,category:$("#cf-cat").value,amount:amt,method:$("#cf-method").value,party:$("#cf-party").value.trim(),note:$("#cf-note").value.trim()};
   if(e){Object.assign(e,rec);logAct("Sửa thu chi",e.code+" · "+fmtMoney(amt))}
@@ -2165,7 +2171,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  +'<div class="field"><label>Ngày *</label><input id="docf-date" type="date" value="'+todayStr()+'"></div>'
  +'<div class="field"><label>Khách hàng</label>'+comboHTML("docf-partner","","Gõ tên khách hàng…","partner")+'<button type="button" class="btn sm" id="addCustBtn" style="margin-top:6px" onclick="document.getElementById(\'newCustWrap\').hidden=false;this.style.display=\'none\';document.getElementById(\'nc-name\').focus()">+ Thêm khách hàng mới</button></div>'
  +'<div class="field" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px"><div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div><div class="fgrid" style="grid-template-columns:1fr"><div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div><div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div><div class="field"><label>Địa chỉ</label><input id="nc-addr"></div><div class="field"><label>Ghi chú</label><input id="nc-note"></div></div><div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button><button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button></div></div></div>'
- +'<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="number" min="0" step="any" value="0"></div>'
+ +'<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="0"></div>'
  +'<div class="field"><label>Ghi chú đơn</label><input id="docf-note" value=""></div>'
  +'<div class="co-warn">Đơn không bán quá số hàng còn trong kho — nhãn <b>“Có thể bán”</b> dưới ô số lượng cho biết tồn thực tế; vượt tồn sẽ đỏ lên và không lưu được.</div>'
  +'<div class="co-actions"><button class="btn primary co-save" type="submit">💾 Lưu đơn hàng</button><button class="btn co-inv" type="button" id="saveAndInvoiceBtn">🧾 Lưu &amp; xuất hóa đơn</button></div>'
