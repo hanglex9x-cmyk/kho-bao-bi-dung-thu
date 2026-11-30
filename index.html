@@ -1177,7 +1177,7 @@ function vOrders(r,lockKind){
  '<select id="docStatus" style="width:auto"><option value="">Tất cả trạng thái</option>'+statuses.map(s=>'<option value="'+s+'" '+(docStatusFilter===s?"selected":"")+">"+DOC_STATUS[kind][s][0]+"</option>").join("")+"</select>"+(kind==="order"?'<select id="docDeliv" style="width:auto"><option value="">Giao hàng: tất cả</option><option value="noexport" '+(ordDelivFilter==="noexport"?"selected":"")+'>Chưa xuất kho</option><option value="pending" '+(ordDelivFilter==="pending"?"selected":"")+'>Chưa giao</option><option value="shipping" '+(ordDelivFilter==="shipping"?"selected":"")+'>Đang giao</option><option value="delivered" '+(ordDelivFilter==="delivered"?"selected":"")+'>Đã giao</option></select>':"")+"</div>"+
  '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Số</th><th>Ngày</th>'+(kind==="quote"?'<th>Hiệu lực đến</th>':"")+'<th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th>'+(kind==="order"?'<th>Giao hàng</th>':"")+'<th></th></tr></thead><tbody>'+
  (pg.pageRows.map(d=>"<tr><td><b>"+esc(d.code)+"</b></td><td>"+fmtDate(d.date)+"</td>"+(kind==="quote"?"<td>"+fmtDate(d.validUntil)+"</td>":"")+"<td>"+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+'</td><td class="num">'+fmtMoney(docTotal(d))+"</td><td>"+docBadge(d)+'</td>'+(kind==="order"?'<td>'+orderDeliveryBadge(d)+'</td>':"")+'<td><div class="row-actions"><button class="abtn" title="Xem" onclick="docDetail(\''+d.id+'\')">'+EYE+"</button>"+
-  (["draft","sent"].includes(d.status)?'<button class="abtn" title="Sửa" onclick="docForm(\''+kind+"','"+d.id+'\')">'+PEN+"</button>":"")+
+  ((kind==="order"?orderEditState(d).ok:["draft","sent"].includes(d.status))?'<button class="abtn" title="Sửa" onclick="docForm(\''+kind+"','"+d.id+'\')">'+PEN+"</button>":"")+
   '<button class="abtn" title="In" onclick="printDoc(\''+d.id+'\')">'+PRINT+"</button>"+
   (d.status==="draft"?'<button class="abtn red" onclick="deleteDoc(\''+d.id+"')\">"+TRASH+"</button>":"")+"</div></td></tr>").join("")||'<tr><td colspan="7"><div class="empty">Chưa có '+(kind==="order"?"đơn hàng":"báo giá")+' nào.</div></td></tr>')+
  "</tbody></table></div>"+pagerHTML("doc",pg,"docPage")+"</div></div>";
@@ -1189,9 +1189,18 @@ function exportDocsCSV(kind){const rows=[["Số","Ngày","Khách hàng","Tổng 
  DB.docs.filter(d=>d.kind===kind).forEach(d=>rows.push([d.code,fmtDate(d.date),partnerById(d.partnerId)?.name||"Khách lẻ",docTotal(d),(DOC_STATUS[kind][d.status]||[])[0]||d.status]));
  downloadCSV((kind==="order"?"don-hang":"bao-gia")+".csv",rows)}
 function deleteDoc(id){const d=DB.docs.find(x=>x.id===id);askConfirm("Xóa chứng từ","Xóa "+d.code+"?",()=>{DB.docs=DB.docs.filter(x=>x.id!==id);logAct("Xóa chứng từ",d.code);save();render()})}
+function orderEditState(d){
+ if(!d||d.kind!=="order")return{ok:false,reason:""};
+ if(d.status==="cancelled")return{ok:false,reason:"Đơn đã hủy, không sửa được."};
+ const txs=(d.exportTxIds&&d.exportTxIds.length?d.exportTxIds:(d.exportTxId?[d.exportTxId]:[])).map(x=>DB.txs.find(t=>t.id===x)).filter(Boolean);
+ const ap=txs.find(t=>t.status==="approved");
+ if(ap)return{ok:false,reason:"Đơn đã xuất kho theo phiếu "+ap.code+" (đã duyệt). Muốn sửa đơn, vào mục Xuất kho xử lý phiếu "+ap.code+" trước."};
+ return{ok:true,draftExports:txs}}
 /* ---- sales doc form ---- */
 let docQuoteSource=null; // quote id chosen in order form
 function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===editId):null;
+ if(editId&&typeof VIEW!=="undefined"&&VIEW==="createorder")go("sales");
+ if(d&&kind==="order"){const _es=orderEditState(d);if(!_es.ok){toast(_es.reason,true);return}}
  docQuoteSource=null;
  let srcQuote=fromQuoteId?DB.docs.find(x=>x.id===fromQuoteId):null;
  if(!d&&kind==="order"&&srcQuote){docQuoteSource=srcQuote.id}
@@ -1207,6 +1216,7 @@ function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===
  '<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="'+(base?base.discount||0:0)+'"></div>'+
  '<div class="field full"><label>Ghi chú</label><input id="docf-note" value="'+esc(base?(base.note||""):"")+'"></div>'+
  (kind==="order"?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Đơn không được bán quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được. Hàng chưa có tồn thì vào mục <b>Tồn kho</b> nhập tồn đầu trước.</div></div>':"")+
+ (d&&kind==="order"&&DB.docs.some(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status!=="cancelled")?'<div class="field full"><div style="background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.4);border-radius:8px;padding:8px 10px;font-size:12.5px">Đơn này <b>đã xuất hóa đơn nội bộ</b> — sửa đơn sẽ không tự sửa hóa đơn, nhớ kiểm tra lại hóa đơn sau khi sửa.</div></div>':"")+
  '</div><div class="section-title">Dòng hàng</div>'+
  '<div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá bán</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div>'+
  '<button type="button" class="btn sm" onclick="addLine(\'sales\')">+ Thêm dòng</button>'+
@@ -1239,7 +1249,8 @@ function saveDocForm(kind,d,withInvoice){const{lines,bad}=collectLines();
  if(kind==="order"){const _wEl=$("#coWhSel");const ov=findOverStock(lines,_wEl?"wh":"total",_wEl?_wEl.value:"");if(ov){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", đơn cần "+fmtN(ov.need)+". Hãy giảm số lượng, hoặc nhập hàng / nhập tồn đầu ở mục Tồn kho trước.",true);return}}
  const data={date:$("#docf-date").value,partnerId:partner?partner.id:"",discount,note:$("#docf-note").value.trim(),lines};if(kind==="order"){const _wEl2=$("#coWhSel");if(_wEl2&&_wEl2.value)data.warehouseId=_wEl2.value}
  if(kind==="quote")data.validUntil=$("#docf-valid").value||"";
- if(d){Object.assign(d,data);logAct("Sửa chứng từ",d.code);save();closeModal();render();toast("Đã lưu "+d.code)}
+ if(d){let extra="";if(kind==="order"){const es2=orderEditState(d);if(!es2.ok){toast(es2.reason,true);return}if(es2.draftExports&&es2.draftExports.length){const codes=es2.draftExports.map(t=>t.code).join(", ");DB.txs=DB.txs.filter(t=>!es2.draftExports.includes(t));d.exportTxId="";d.exportTxIds=[];if(d.status==="fulfilled"){d.status=d.statusBeforeExport||"confirmed";delete d.statusBeforeExport}extra=" Đã xóa phiếu xuất nháp "+codes+" — tạo lại phiếu xuất theo đơn mới."}}
+ Object.assign(d,data);logAct("Sửa chứng từ",d.code);save();closeModal();render();toast("Đã lưu "+d.code+extra)}
  else{const code=nextCode(kind==="quote"?"BG":kind==="order"?"DH":"HD");
   const nd=Object.assign({id:uid(),code,kind,status:"draft",sourceId:"",exportTxId:""},data);
   if(kind==="order"&&docQuoteSource){const q=DB.docs.find(x=>x.id===docQuoteSource);
@@ -1305,6 +1316,7 @@ function docDetail(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
   if(["draft","sent","accepted"].includes(d.status))actions+='<button class="btn primary" onclick="convertAndOpen(\''+d.id+'\',\'order\')">Chuyển thành đơn hàng</button><button class="btn" onclick="convertAndOpen(\''+d.id+'\',\'invoice\')">Xuất hóa đơn nội bộ</button>';
   if(!["converted","cancelled"].includes(d.status))actions+='<button class="btn" onclick="setDocStatus(\''+d.id+'\',\'cancelled\')">Hủy báo giá</button>'}
  if(d.kind==="order"){
+  if(d.status!=="cancelled"){const es=orderEditState(d);if(es.ok)actions+='<button class="btn primary" onclick="closeModal();docForm(\'order\',\''+d.id+'\')">Sửa đơn</button>';else actions+='<span style="font-size:12.5px;color:var(--muted)">'+esc(es.reason)+'</span>'}
   if(d.status==="draft")actions+='<button class="btn primary" onclick="setDocStatus(\''+d.id+'\',\'confirmed\')">Xác nhận đơn</button>';
   if(["draft","confirmed"].includes(d.status)&&!d.exportTxId)actions+='<button class="btn" onclick="createExportFromOrder(\''+d.id+'\')">Tạo phiếu xuất kho</button>';
   if(["draft","confirmed"].includes(d.status)&&!invoices.some(i=>i.status!=="cancelled"))actions+='<button class="btn" onclick="convertAndOpen(\''+d.id+'\',\'invoice\')">Xuất hóa đơn nội bộ</button>';
@@ -1344,7 +1356,7 @@ function createExportFromOrder(id){const d=DB.docs.find(x=>x.id===id);
   const codes=[];d.exportTxIds=[];
   Object.keys(byWh).forEach(whId=>{const tx={id:uid(),code:nextCode("PX"),type:"export",status:"draft",date:$("#exf-date").value,warehouseId:whId,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:"",lines:byWh[whId]};DB.txs.unshift(tx);codes.push(tx.code);d.exportTxIds.push(tx.id)});
   d.exportTxId=d.exportTxIds[0]||"";
-  if(d.status==="confirmed"||d.status==="draft")d.status="fulfilled";
+  if(d.status==="confirmed"||d.status==="draft"){d.statusBeforeExport=d.status;d.status="fulfilled"}
   logAct("Tạo phiếu xuất từ đơn hàng",d.code+" → "+codes.join(", "));save();closeModal();render();toast("Đã tạo phiếu xuất "+codes.join(", ")+" (chờ duyệt).")})}
 /* ================= Debts ================= */
 /* ================= Công nợ kiểu Sapo: kỳ, đầu kỳ / thay đổi / cuối kỳ, sổ chi tiết từng khách ================= */
