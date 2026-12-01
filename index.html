@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-6">
+<meta name="app-build" content="2026.12.01-7">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -61,6 +61,9 @@ a{color:var(--green-d)}
 .card .cbody{padding:16px}
 .grid{display:grid;gap:14px}
 .stat-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+.stats{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.stats,.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{padding:10px 12px}.stat .sv{font-size:19px}.stat .ss{font-size:11px}}
 .stat{padding:16px}
 .stat .sl{font-size:12px;color:var(--muted);font-weight:600}
 .stat .sv{font-size:22px;font-weight:800;margin-top:4px}
