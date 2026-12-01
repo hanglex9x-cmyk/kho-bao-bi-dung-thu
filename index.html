@@ -4,6 +4,8 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
+<!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
+<meta name="app-build" content="2026.12.01-2">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -271,6 +273,7 @@ html,body{overflow-x:hidden;overscroll-behavior:none}
       <nav id="mainNav" aria-label="Mục chính"></nav>
       <div class="foot">
         <div class="uname" id="footUser">Quản trị viên</div>
+        <div class="buildLbl" style="font-size:11px;opacity:.65;margin-top:2px"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
           <span style="color:#94a3b8">admin</span>
           <button class="btn sm" id="logoutBtn" style="background:rgba(255,255,255,.08);border-color:transparent;color:#e2e8f0">Đăng xuất</button>
@@ -2325,6 +2328,48 @@ function coMobileSetup(){const form=document.getElementById("docForm");if(!form|
 document.addEventListener('gesturestart',function(e){e.preventDefault()});
 document.addEventListener('touchmove',function(e){if(e.touches&&e.touches.length>1)e.preventDefault()},{passive:false});
 document.addEventListener('dblclick',function(e){e.preventDefault()});
+</script>
+<script>
+/* Tu dong bao ban moi: dinh ky tai lai chinh trang (no-store), so ma phien ban app-build.
+   Ban dang chay cu hon ban tren may chu -> hien thanh vang + nut Cap nhat (tai lai kem ?v= de pha cache). */
+(function(){
+  var meta=document.querySelector('meta[name="app-build"]');
+  var MY=meta?meta.getAttribute('content'):'';
+  if(!MY)return;
+  var lbl=document.querySelector('.buildLbl'); if(lbl)lbl.textContent='Phiên bản '+MY;
+  var bar=null;
+  function showBar(){
+    if(bar)return;
+    bar=document.createElement('div');
+    bar.id='updateBar';
+    bar.setAttribute('style','position:fixed;top:0;left:0;right:0;z-index:99999;background:#b45309;color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px;box-shadow:0 2px 10px rgba(0,0,0,.25)');
+    var txt=document.createElement('span');
+    txt.innerHTML='🔄 <b>Có bản mới của phần mềm</b> — bấm Cập nhật để dùng bản mới nhất. Dữ liệu bán hàng của shop không bị ảnh hưởng.';
+    var btn=document.createElement('button');
+    btn.textContent='Cập nhật ngay';
+    btn.setAttribute('style','background:#fff;color:#92400e;border:0;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:14px');
+    btn.onclick=function(){location.href=location.pathname+'?v='+Date.now()};
+    var x=document.createElement('button');
+    x.textContent='✕'; x.setAttribute('aria-label','Để sau');
+    x.setAttribute('style','background:transparent;color:#fff;border:0;font-size:16px;cursor:pointer;padding:4px 8px');
+    x.onclick=function(){if(bar){bar.remove();bar=null}};
+    bar.appendChild(txt); bar.appendChild(btn); bar.appendChild(x);
+    document.body.appendChild(bar);
+  }
+  function check(){
+    if(document.hidden)return;
+    fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})
+      .then(function(r){return r.text()})
+      .then(function(t){
+        var m=t.match(/<meta name="app-build" content="([^"]+)"/);
+        if(m&&m[1]&&m[1]!==MY)showBar();
+      })
+      .catch(function(){});
+  }
+  setTimeout(check,4000);
+  setInterval(check,10*60*1000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check()});
+})();
 </script>
 </body>
 </html>
