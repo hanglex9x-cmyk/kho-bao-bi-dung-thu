@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-2">
+<meta name="app-build" content="2026.12.01-3">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -766,11 +766,11 @@ function saveTxForm(kind,t){const{lines,bad}=collectLines();
   DB.txs.unshift(Object.assign({id:uid(),code,type:kind,status:"draft",deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:""},data));
   logAct("Lập phiếu",code+" — "+txTypeLabel(kind))}
  save();closeModal();render();toast("Đã lưu phiếu. Duyệt phiếu để tính vào tồn kho / công nợ.")}
-function deleteTx(id){const t=DB.txs.find(x=>x.id===id);askConfirm("Xóa phiếu","Xóa phiếu "+t.code+"?",()=>{DB.txs=DB.txs.filter(x=>x.id!==id);logAct("Xóa phiếu",t.code);save();render()})}
+function deleteTx(id){const t=DB.txs.find(x=>x.id===id);askConfirm("Xóa phiếu","Xóa phiếu "+t.code+"?",()=>{DB.txs=DB.txs.filter(x=>x.id!==id);unlinkExportFromDocs(id);logAct("Xóa phiếu",t.code);save();render()})}
 function approveTx(id){const t=DB.txs.find(x=>x.id===id);
  if(t.type!=="import"&&t.type!=="return"){const sm=stockMap();for(const l of t.lines){const avail=(sm[t.warehouseId+"|"+l.productId]||0);if(avail<Number(l.qty)){const p=prodById(l.productId);toast("Không đủ tồn: "+(p?p.name:l.productId)+" (tồn "+fmtN(avail)+", cần "+fmtN(l.qty)+")",true);return}}}
  t.status="approved";logAct("Duyệt phiếu",t.code);save();render();toast("Đã duyệt phiếu "+t.code)}
-function cancelTx(id){const t=DB.txs.find(x=>x.id===id);askConfirm("Hủy phiếu","Hủy phiếu "+t.code+"? Tồn kho và công nợ sẽ được tính lại.",()=>{t.status="cancelled";logAct("Hủy phiếu",t.code);save();render()})}
+function cancelTx(id){const t=DB.txs.find(x=>x.id===id);askConfirm("Hủy phiếu","Hủy phiếu "+t.code+"? Tồn kho và công nợ sẽ được tính lại.",()=>{t.status="cancelled";if(t.type==="export")unlinkExportFromDocs(id);logAct("Hủy phiếu",t.code);save();render()})}
 function txDetail(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;const tot=txTotal(t),paid=Number(t.paidAmount)||0;
  openModal(mHead("Phiếu "+t.code+" — "+txTypeLabel(t.type))+'<div class="mbody">'+
  '<div class="kv"><div><div class="k">Ngày</div><div class="v">'+fmtDate(t.date)+'</div></div>'+
@@ -1181,6 +1181,7 @@ function vOrders(r,lockKind){
  '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Số</th><th>Ngày</th>'+(kind==="quote"?'<th>Hiệu lực đến</th>':"")+'<th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th>'+(kind==="order"?'<th>Giao hàng</th>':"")+'<th></th></tr></thead><tbody>'+
  (pg.pageRows.map(d=>"<tr><td><b>"+esc(d.code)+"</b></td><td>"+fmtDate(d.date)+"</td>"+(kind==="quote"?"<td>"+fmtDate(d.validUntil)+"</td>":"")+"<td>"+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+'</td><td class="num">'+fmtMoney(docTotal(d))+"</td><td>"+docBadge(d)+'</td>'+(kind==="order"?'<td>'+orderDeliveryBadge(d)+'</td>':"")+'<td><div class="row-actions"><button class="abtn" title="Xem" onclick="docDetail(\''+d.id+'\')">'+EYE+"</button>"+
   ((kind==="order"?orderEditState(d).ok:["draft","sent"].includes(d.status))?'<button class="abtn" title="Sửa" onclick="docForm(\''+kind+"','"+d.id+'\')">'+PEN+"</button>":"")+
+  (kind==="order"&&["draft","confirmed"].includes(d.status)&&!orderHasActiveExport(d)?'<button class="abtn" title="Tạo phiếu xuất kho" onclick="createExportFromOrder(\''+d.id+'\')">🚚</button>':"")+
   '<button class="abtn" title="In" onclick="printDoc(\''+d.id+'\')">'+PRINT+"</button>"+
   (d.status==="draft"?'<button class="abtn red" onclick="deleteDoc(\''+d.id+"')\">"+TRASH+"</button>":"")+"</div></td></tr>").join("")||'<tr><td colspan="7"><div class="empty">Chưa có '+(kind==="order"?"đơn hàng":"báo giá")+' nào.</div></td></tr>')+
  "</tbody></table></div>"+pagerHTML("doc",pg,"docPage")+"</div></div>";
@@ -1321,7 +1322,7 @@ function docDetail(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
  if(d.kind==="order"){
   if(d.status!=="cancelled"){const es=orderEditState(d);if(es.ok)actions+='<button class="btn primary" onclick="closeModal();docForm(\'order\',\''+d.id+'\')">Sửa đơn</button>';else actions+='<span style="font-size:12.5px;color:var(--muted)">'+esc(es.reason)+'</span>'}
   if(d.status==="draft")actions+='<button class="btn primary" onclick="setDocStatus(\''+d.id+'\',\'confirmed\')">Xác nhận đơn</button>';
-  if(["draft","confirmed"].includes(d.status)&&!d.exportTxId)actions+='<button class="btn" onclick="createExportFromOrder(\''+d.id+'\')">Tạo phiếu xuất kho</button>';
+  if(["draft","confirmed"].includes(d.status)&&!orderHasActiveExport(d))actions+='<button class="btn" onclick="createExportFromOrder(\''+d.id+'\')">Tạo phiếu xuất kho</button>';
   if(["draft","confirmed"].includes(d.status)&&!invoices.some(i=>i.status!=="cancelled"))actions+='<button class="btn" onclick="convertAndOpen(\''+d.id+'\',\'invoice\')">Xuất hóa đơn nội bộ</button>';
   if(d.status!=="cancelled"&&d.status!=="fulfilled")actions+='<button class="btn" onclick="setDocStatus(\''+d.id+'\',\'cancelled\')">Hủy đơn</button>';
   const _apTxs=exportTxs.filter(t=>t.status==="approved");
@@ -1348,7 +1349,8 @@ function docDetail(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
  '</div><div class="mfoot">'+actions+'<button class="btn" onclick="printDoc(\''+d.id+'\')">In '+(d.kind==="invoice"?"A5":"chứng từ")+'</button><button class="btn" onclick="closeModal()">Đóng</button></div>',true)}
 function convertAndOpen(id,target){const nd=convertDoc(id,target);if(nd){render();if(target==="invoice"){printDoc(nd.id)}else docDetail(nd.id)}}
 function createExportFromOrder(id){const d=DB.docs.find(x=>x.id===id);
- if(d.exportTxId){toast("Đơn này đã có phiếu xuất.",true);return}
+ if(orderHasActiveExport(d)){toast("Đơn này đã có phiếu xuất.",true);return}
+ d.exportTxIds=[];d.exportTxId="";
  if(!DB.warehouses.length){toast("Cần tạo kho hàng trước.",true);return}
  openModal(mHead("Tạo phiếu xuất kho từ đơn "+d.code)+'<form id="expForm"><div class="mbody"><div class="fgrid">'+
  '<div class="field"><label>Ngày xuất</label><input id="exf-date" type="date" value="'+todayStr()+'"></div>'+
@@ -1634,11 +1636,15 @@ document.addEventListener("DOMContentLoaded",init);
 <script>
 "use strict";
 /* ===== v2 additions: Thu chi · Doanh thu · Theo dõi giao hàng theo đơn ===== */
+function orderLinkedTxs(d){const ids=(d.exportTxIds&&d.exportTxIds.length?d.exportTxIds:(d.exportTxId?[d.exportTxId]:[]));return ids.map(x=>DB.txs.find(t=>t.id===x)).filter(Boolean)}
+function orderHasActiveExport(d){return orderLinkedTxs(d).some(t=>t.status!=="cancelled")}
+function unlinkExportFromDocs(txId){DB.docs.forEach(dd=>{let ch=false;if(Array.isArray(dd.exportTxIds)&&dd.exportTxIds.includes(txId)){dd.exportTxIds=dd.exportTxIds.filter(x=>x!==txId);ch=true}if(dd.exportTxId===txId){dd.exportTxId=(dd.exportTxIds&&dd.exportTxIds[0])||"";ch=true}if(ch&&!orderHasActiveExport(dd)&&dd.status==="fulfilled"){dd.status=dd.statusBeforeExport||"confirmed";delete dd.statusBeforeExport}})}
 function orderDelivery(d){
  if(!d||d.kind!=="order"||d.status==="cancelled")return null;
- if(!d.exportTxId)return{k:"noexport",label:"Chưa xuất kho",cls:"b-gray"};
- const t=DB.txs.find(x=>x.id===d.exportTxId);
- if(!t||t.status!=="approved")return{k:"noexport",label:"Chờ duyệt phiếu xuất",cls:"b-gray"};
+ const txs=orderLinkedTxs(d).filter(t=>t.status!=="cancelled");
+ if(!txs.length)return{k:"noexport",label:"Chưa xuất kho",cls:"b-gray"};
+ const t=txs.find(x=>x.status==="approved");
+ if(!t)return{k:"noexport",label:"Chờ duyệt phiếu xuất",cls:"b-gray"};
  const ds=t.deliveryStatus||"pending";
  if(ds==="delivered")return{k:"delivered",label:"Đã giao",cls:"b-green"};
  if(ds==="shipping")return{k:"shipping",label:"Đang giao",cls:"b-blue"};
@@ -1717,7 +1723,7 @@ function cashForm(editId){
  '<div class="field"><label>Hạng mục</label><select id="cf-cat"></select></div>'+
  '<div class="field"><label>Số tiền (đ) *</label><input id="cf-amount" type="text" inputmode="numeric" class="amt-inp" value="'+(e?e.amount:"")+'" required></div>'+
  '<div class="field"><label>Hình thức</label><select id="cf-method"><option value="cash" '+(e&&e.method==="cash"?"selected":"")+'>Tiền mặt</option><option value="bank" '+(e&&e.method==="bank"?"selected":"")+'>Chuyển khoản</option><option value="other" '+(e&&e.method==="other"?"selected":"")+'>Khác</option></select></div>'+
- '<div class="field"><label>Người / đối tác</label><input id="cf-party" value="'+esc(e?e.party||"":"")+'" placeholder="VD: Anh Thắng, Nhà xe…"></div>'+
+ '<div class="field"><label>Người / đối tác</label>'+comboHTML("cf-party",e?e.party||"":"","Gõ tên khách hàng / nhà cung cấp…","partnerAny")+'</div>'+
  '<div class="field full"><label>Ghi chú</label><input id="cf-note" value="'+esc(e?e.note||"":"")+'"></div>'+
  '</div></div><div class="mfoot"><button class="btn" type="button" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu phiếu</button></div></form>');
  const fillCats=()=>{const k=$("#cf-kind").value;const cats=k==="thu"?CF_CATS_THU:CF_CATS_CHI;$("#cf-cat").innerHTML=cats.map(c=>'<option value="'+esc(c)+'" '+(e&&e.category===c?"selected":"")+">"+esc(c)+"</option>").join("")};
