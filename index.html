@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-5">
+<meta name="app-build" content="2026.12.01-6">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1181,7 +1181,7 @@ function vOrders(r,lockKind){
  '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Số</th><th>Ngày</th>'+(kind==="quote"?'<th>Hiệu lực đến</th>':"")+'<th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th>'+(kind==="order"?'<th>Giao hàng</th>':"")+'<th></th></tr></thead><tbody>'+
  (pg.pageRows.map(d=>"<tr><td><b>"+esc(d.code)+"</b></td><td>"+fmtDate(d.date)+"</td>"+(kind==="quote"?"<td>"+fmtDate(d.validUntil)+"</td>":"")+"<td>"+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+'</td><td class="num">'+fmtMoney(docTotal(d))+"</td><td>"+docBadge(d)+'</td>'+(kind==="order"?'<td>'+orderDeliveryBadge(d)+'</td>':"")+'<td><div class="row-actions"><button class="abtn" title="Xem" onclick="docDetail(\''+d.id+'\')">'+EYE+"</button>"+
   ((kind==="order"?orderEditState(d).ok:["draft","sent"].includes(d.status))?'<button class="abtn" title="Sửa" onclick="docForm(\''+kind+"','"+d.id+'\')">'+PEN+"</button>":"")+
-  (kind==="order"&&["draft","confirmed"].includes(d.status)&&!orderHasActiveExport(d)?'<button class="abtn" title="Tạo phiếu xuất kho" onclick="createExportFromOrder(\''+d.id+'\')">🚚</button>':"")+
+  (kind==="order"&&["draft","confirmed"].includes(d.status)&&!orderHasActiveExport(d)?'<button class="abtn" title="Xuất kho + giao hàng luôn (1 chạm)" onclick="quickExportComplete(\''+d.id+'\')">🚚</button>':"")+
   '<button class="abtn" title="In" onclick="printDoc(\''+d.id+'\')">'+PRINT+"</button>"+
   (d.status==="draft"?'<button class="abtn red" onclick="deleteDoc(\''+d.id+"')\">"+TRASH+"</button>":"")+"</div></td></tr>").join("")||'<tr><td colspan="7"><div class="empty">Chưa có '+(kind==="order"?"đơn hàng":"báo giá")+' nào.</div></td></tr>')+
  "</tbody></table></div>"+pagerHTML("doc",pg,"docPage")+"</div></div>";
@@ -1354,18 +1354,23 @@ function createExportFromOrder(id){const d=DB.docs.find(x=>x.id===id);
  if(!DB.warehouses.length){toast("Cần tạo kho hàng trước.",true);return}
  openModal(mHead("Tạo phiếu xuất kho từ đơn "+d.code)+'<form id="expForm"><div class="mbody"><div class="fgrid">'+
  '<div class="field"><label>Ngày xuất</label><input id="exf-date" type="date" value="'+todayStr()+'"></div>'+
- '</div><p style="font-size:13px;color:var(--muted)">Hệ thống <b>tự trừ hàng vào kho đang có hàng</b> — đơn gồm hàng của cả 2 kho sẽ tự tách thành 2 phiếu xuất, mỗi kho 1 phiếu. Phiếu xuất được tạo ở trạng thái <b>chờ duyệt</b> — duyệt phiếu ở mục Xuất kho thì mới trừ tồn, tính công nợ và theo dõi chở hàng.</p></div>'+
+ '</div><p style="font-size:13px;color:var(--muted)">Hệ thống <b>tự trừ hàng vào kho đang có hàng</b> — đơn gồm hàng của cả 2 kho sẽ tự tách thành 2 phiếu xuất, mỗi kho 1 phiếu. Bấm Tạo phiếu là <b>xuất kho luôn</b>: trừ tồn ngay, tính công nợ và đánh dấu <b>đã giao hàng</b> — không cần duyệt thêm bước nào.</p></div>'+
  '<div class="mfoot"><button type="button" class="btn" onclick="docDetail(\''+d.id+'\')">Quay lại</button><button class="btn primary" type="submit">Tạo phiếu xuất</button></div></form>');
- $("#expForm").addEventListener("submit",e=>{e.preventDefault();
+ $("#expForm").addEventListener("submit",e=>{e.preventDefault();doCreateExports(d,$("#exf-date").value)})}
+function doCreateExports(d,dateStr){
   const sm=stockMap();const used={};const byWh={};
   for(const l of d.lines){let need=Number(l.qty)||0;if(!l.productId||need<=0)continue;
    for(const w of DB.warehouses){if(need<=0)break;const key=w.id+"|"+l.productId;const avail=Number(sm[key]||0)-(used[key]||0);if(avail<=0)continue;const take=Math.min(avail,need);(byWh[w.id]=byWh[w.id]||[]).push({productId:l.productId,qty:take,unit:l.unit,price:l.price});used[key]=(used[key]||0)+take;need-=take}
    if(need>0){toast("Không đủ hàng cho "+(prodById(l.productId)?.name||"")+" — tổng kho còn thiếu "+fmtN(need)+".",true);return}}
   const codes=[];d.exportTxIds=[];
-  Object.keys(byWh).forEach(whId=>{const tx={id:uid(),code:nextCode("PX"),type:"export",status:"draft",date:$("#exf-date").value,warehouseId:whId,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:"",lines:byWh[whId]};DB.txs.unshift(tx);codes.push(tx.code);d.exportTxIds.push(tx.id)});
+  Object.keys(byWh).forEach(whId=>{const tx={id:uid(),code:nextCode("PX"),type:"export",status:"approved",date:dateStr,warehouseId:whId,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"delivered",deliveredAt:dateStr,vehicle:"",driver:"",deliveryNote:"",lines:byWh[whId]};DB.txs.unshift(tx);codes.push(tx.code);d.exportTxIds.push(tx.id)});
   d.exportTxId=d.exportTxIds[0]||"";
   if(d.status==="confirmed"||d.status==="draft"){d.statusBeforeExport=d.status;d.status="fulfilled"}
-  logAct("Tạo phiếu xuất từ đơn hàng",d.code+" → "+codes.join(", "));save();closeModal();render();toast("Đã tạo phiếu xuất "+codes.join(", ")+" (chờ duyệt).")})}
+  logAct("Xuất kho từ đơn hàng",d.code+" → "+codes.join(", "));save();closeModal();render();toast("Đã xuất kho "+codes.join(", ")+" — trừ tồn ngay và đã giao hàng.")}
+function quickExportComplete(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
+ if(orderHasActiveExport(d)){toast("Đơn này đã có phiếu xuất.",true);return}
+ if(!DB.warehouses.length){toast("Cần tạo kho hàng trước.",true);return}
+ doCreateExports(d,todayStr())}
 /* ================= Debts ================= */
 /* ================= Công nợ kiểu Sapo: kỳ, đầu kỳ / thay đổi / cuối kỳ, sổ chi tiết từng khách ================= */
 let debtPreset="30",debtFrom="",debtTo="",debtQ="",debtSortDir=-1,debtDetailSide="",ledgerQ="",ledgerType="",ledgerFrom="",ledgerTo="";
