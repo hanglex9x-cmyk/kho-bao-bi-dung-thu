@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-11">
+<meta name="app-build" content="2026.12.01-12">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1668,17 +1668,24 @@ function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const pape
  else docNet=d.status==="issued"?tot-paid:0;
  const totalDebt=p?partnerDebt(p.id).receivable:Math.max(0,tot-paid);
  const oldDebt=Math.max(0,totalDebt-docNet);
- const rows=(d.lines||[]).map((l,i)=>{const pr=prodById(l.productId);return '<tr><td class="c">'+(i+1)+'</td><td><b>'+esc(pr?pr.name:"")+'</b>'+(pr&&pr.code?'<div style="font-size:11px;color:#555">SKU: '+esc(pr.code)+'</div>':"")+'</td><td class="c">'+fmtN(l.qty)+'</td><td class="r">'+fmtM(l.price)+' đ</td><td class="r">'+fmtM(l.qty*l.price)+' đ</td></tr>'}).join("");
- $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:1.2cm}</style><div class="sheet sapo">'
- +'<h2 style="text-align:center;margin:0 0 4px">'+title+'</h2>'
- +'<div class="sub" style="text-align:center">Số: '+esc(d.code)+' &nbsp;·&nbsp; Ngày: '+fmtDate(d.date)+'</div>'
- +'<div style="margin:10px 0 8px;line-height:1.7">Tên KH: <b>'+esc(p?p.name:"Khách lẻ")+'</b><br>SĐT: '+esc(p?(p.phone||""):"")+'<br>Đ/c giao hàng: '+esc(p?(p.address||""):"")+'<br>Ngày đặt hàng: '+fmtDate(d.date)+'</div>'
- +'<table><thead><tr><th style="width:40px">STT</th><th>Sản phẩm</th><th style="width:70px">SL</th><th style="width:110px">Đơn giá</th><th style="width:120px">Thành tiền</th></tr></thead><tbody>'+rows
- +'<tr><td colspan="2" style="border:none"></td><td class="c" style="border-top:2px solid #000"><b>'+fmtN(qtySum)+'</b></td><td colspan="2" style="border:none"></td></tr></tbody></table>'
- +((d.discount||0)>0?'<div style="text-align:right;margin-top:6px">Chiết khấu: <b>-'+fmtM(d.discount)+' đ</b></div>':"")
- +'<div style="text-align:right;margin-top:8px;line-height:1.8">Tổng cộng: <b>'+fmtM(tot)+' đ</b><br>Nợ cũ: <b>'+fmtM(oldDebt)+' đ</b><br>Khách đã thanh toán: <b>'+fmtM(paid)+' đ</b><br><span style="font-size:15px">Tổng nợ: <b>'+fmtM(Math.max(0,oldDebt+tot-paid))+' đ</b></span></div>'
- +(isInv?'<div style="font-style:italic;margin-top:6px;font-size:12px">Hóa đơn nội bộ — không dùng để kê khai thuế.</div>':"")
- +signs2HTML("Người mua hàng","Người bán hàng")
+ const dmy=(d.date||"").slice(8,10)+"/"+(d.date||"").slice(5,7)+"/"+(d.date||"").slice(2,4);
+ const nL=(d.lines||[]).length;
+ const rows=(d.lines||[]).map((l,i)=>{const pr=prodById(l.productId);const lb=i===nL-1?' style="border-bottom:none"':"";
+ return '<tr><td class="c"'+lb+'>'+(i+1)+'</td><td class="c"'+lb+'>'+esc(pr?pr.name:"")+(pr&&pr.code?'<div style="font-size:12px">SKU: '+esc(pr.code)+'</div>':"")+'</td><td class="c"'+lb+'>'+fmtN(l.qty)+'</td><td class="c"'+lb+'>'+fmtM(l.price)+'đ</td><td class="c"'+lb+'>'+fmtM(l.qty*l.price)+'đ</td></tr>'}).join("");
+ const sumRow=(lb,val)=>'<div style="display:flex;justify-content:space-between;margin-top:3px"><span>'+lb+'</span><span>'+val+'</span></div>';
+ $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:1.2cm}.sapo{font-family:Arial,Helvetica,sans-serif;font-size:14px}.sapo h2{font-size:21px;font-family:Arial,Helvetica,sans-serif}.sapo table{font-size:14px}.sapo th,.sapo td{border-left:none!important;border-right:none!important;padding:7px 6px}</style><div class="sheet sapo">'
+ +'<h2 style="text-align:center;margin:6px 0 14px">'+title+'</h2>'
+ +'<div style="line-height:1.75;margin-bottom:10px"><b>Tên KH:</b> '+esc(p?p.name:"Khách lẻ")+'<br><b>SĐT:</b> '+esc(p?(p.phone||""):"")+'<br><b>Đ/c giao hàng:</b> '+esc(p?(p.address||""):"")+'<br><b>Ngày đặt hàng:</b> '+dmy+'</div>'
+ +'<table><thead><tr><th style="width:44px">STT</th><th>Sản phẩm</th><th style="width:64px">SL</th><th style="width:110px">Đơn giá</th><th style="width:130px">Thành tiền</th></tr></thead><tbody>'+rows
+ +'<tr><td colspan="2" style="border-top:1px dashed #000"></td><td class="c" style="border-top:1px dashed #000"><b>'+fmtN(qtySum)+'</b></td><td colspan="2" style="border-top:1px dashed #000"></td></tr></tbody></table>'
+ +'<div style="margin-top:12px">'
+ +((d.discount||0)>0?sumRow("Chiết khấu","-"+fmtM(d.discount)+"đ"):"")
+ +sumRow("Tổng cộng",fmtM(tot)+"đ")
+ +sumRow("Nợ cũ",fmtM(oldDebt)+"đ")
+ +sumRow("Khách đã thanh toán",fmtM(paid)+"đ")
+ +sumRow("Tổng nợ",fmtM(Math.max(0,oldDebt+tot-paid))+"đ")
+ +'</div>'
+ +'<div class="signs" style="margin-top:34px"><div>Người mua hàng<div class="sp"></div></div><div>Người bán hàng<div class="sp"></div></div></div>'
  +'</div>'
  +'<div class="print-controls" style="text-align:center;margin-top:10px;font-family:Inter,sans-serif;font-size:12px">Khổ giấy: <button onclick="setDocPaper(\''+id+'\',\'A5\')">A5</button> <button onclick="setDocPaper(\''+id+'\',\'A4\')">A4</button> — chọn xong bấm In của trình duyệt (Ctrl+P) hoặc nút In bên dưới. <button onclick="doPrint()">In ngay</button></div>';
  toast("Đã mở bản in "+d.code+" (khổ "+paper+"). Bấm Ctrl+P hoặc nút In ngay trong bản in nếu chưa thấy hộp thoại in.");doPrint()}
