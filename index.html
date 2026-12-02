@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-8">
+<meta name="app-build" content="2026.12.01-9">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1172,7 +1172,7 @@ function docPayStatus(d){if(d.status==="cancelled")return null;const tot=docTota
 function docPayBadge(d){const s=docPayStatus(d);return s?'<span class="badge '+s[1]+'">'+s[0]+"</span>":""}
 function payMethodLabel(m){return m==="bank"?"Chuyển khoản":m==="other"?"Khác":"Tiền mặt"}
 function docKindLabel(k){return k==="quote"?"Báo giá":k==="order"?"Đơn hàng":"Hóa đơn nội bộ"}
-let docQ="",docStatusFilter="",ordDelivFilter="";
+let docQ="",docStatusFilter="",ordDelivFilter="";let docSel=new Set(),docPageIds=[];
 function vOrders(r,lockKind){
  const tabs=lockKind?"":'<div class="tabs"><button class="'+(salesTab==="orders"?"on":"")+'" onclick="salesSetTab(\'orders\')">Đơn hàng</button><button class="'+(salesTab==="quotes"?"on":"")+'" onclick="salesSetTab(\'quotes\')">Báo giá</button></div>';
  const kind=lockKind||(salesTab==="orders"?"order":"quote");
@@ -1181,16 +1181,17 @@ function vOrders(r,lockKind){
  if(kind==="order"){delivCounts={all:rows.length,noexport:0,pending:0,shipping:0,delivered:0};rows.forEach(d=>{const od=orderDelivery(d);if(od)delivCounts[od.k]++});
   if(ordDelivFilter)rows=rows.filter(d=>{const od=orderDelivery(d);return od&&od.k===ordDelivFilter})}
  const pg=paginate("doc",rows,15);
+ if(kind==="order"){docSel=new Set([...docSel].filter(id=>rows.some(d=>d.id===id)));docPageIds=pg.pageRows.map(d=>d.id)}
  const statuses=Object.keys(DOC_STATUS[kind]);
  r.innerHTML=tabs+(kind==="order"&&delivCounts?'<div class="card" style="margin-bottom:10px"><div class="cbody" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px"><b style="font-size:13px">Kiểm soát giao hàng:</b><span class="badge b-gray">Chưa xuất kho: '+delivCounts.noexport+'</span><span class="badge b-red">Chưa giao: '+delivCounts.pending+'</span><span class="badge b-blue">Đang giao: '+delivCounts.shipping+'</span><span class="badge b-green">Đã giao: '+delivCounts.delivered+'</span><span style="flex:1"></span><span style="font-size:12.5px;color:var(--muted)">Chưa giao = đã xuất kho nhưng khách chưa nhận. Bấm vào 1 đơn để cập nhật trạng thái chở hàng ở phiếu xuất.</span></div></div>':"")+'<div class="card"><div class="chead">'+docKindLabel(kind)+' <span class="badge b-gray">'+rows.length+'</span><span style="flex:1"></span><button class="btn sm" onclick="exportDocsCSV(\''+kind+'\')">Xuất Excel (CSV)</button> <button class="btn primary sm" onclick="docForm(\''+kind+'\')">+ Tạo '+(kind==="order"?"đơn hàng":"báo giá")+"</button></div><div class=\"cbody\">"+
  '<div class="toolbar"><div class="grow"><input id="docSearch" placeholder="Tìm theo số chứng từ, khách hàng…" value="'+esc(docQ)+'"></div>'+
  '<select id="docStatus" style="width:auto"><option value="">Tất cả trạng thái</option>'+statuses.map(s=>'<option value="'+s+'" '+(docStatusFilter===s?"selected":"")+">"+DOC_STATUS[kind][s][0]+"</option>").join("")+"</select>"+(kind==="order"?'<select id="docDeliv" style="width:auto"><option value="">Giao hàng: tất cả</option><option value="noexport" '+(ordDelivFilter==="noexport"?"selected":"")+'>Chưa xuất kho</option><option value="pending" '+(ordDelivFilter==="pending"?"selected":"")+'>Chưa giao</option><option value="shipping" '+(ordDelivFilter==="shipping"?"selected":"")+'>Đang giao</option><option value="delivered" '+(ordDelivFilter==="delivered"?"selected":"")+'>Đã giao</option></select>':"")+"</div>"+
- '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Số</th><th>Ngày</th>'+(kind==="quote"?'<th>Hiệu lực đến</th>':"")+'<th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th>'+(kind==="order"?'<th>Giao hàng</th>':"")+'<th></th></tr></thead><tbody>'+
- (pg.pageRows.map(d=>"<tr><td><b>"+esc(d.code)+"</b></td><td>"+fmtDate(d.date)+"</td>"+(kind==="quote"?"<td>"+fmtDate(d.validUntil)+"</td>":"")+"<td>"+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+'</td><td class="num">'+fmtMoney(docTotal(d))+"</td><td>"+docBadge(d)+'</td>'+(kind==="order"?'<td>'+orderDeliveryBadge(d)+'</td>':"")+'<td><div class="row-actions"><button class="abtn" title="Xem" onclick="docDetail(\''+d.id+'\')">'+EYE+"</button>"+
+ (kind==="order"&&docSel.size?'<div style="display:flex;gap:8px;align-items:center;background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:8px 12px;margin-bottom:10px"><b>Đã chọn '+docSel.size+' đơn</b><span style="flex:1"></span><button class="btn danger sm" onclick="bulkDeleteDocs()">Xóa các đơn đã chọn</button><button class="btn sm" onclick="docSel.clear();render()">Bỏ chọn</button></div>':"")+'<div class="tbl-wrap"><table class="tbl"><thead><tr>'+(kind==="order"?'<th style="width:34px"><input type="checkbox" onchange="toggleDocSelAll(this)" '+(docPageIds.length&&docPageIds.every(id=>docSel.has(id))?"checked":"")+'></th>':"")+'<th>Số</th><th>Ngày</th>'+(kind==="quote"?'<th>Hiệu lực đến</th>':"")+'<th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th>'+(kind==="order"?'<th>Giao hàng</th>':"")+'<th></th></tr></thead><tbody>'+
+ (pg.pageRows.map(d=>"<tr>"+(kind==="order"?'<td><input type="checkbox" '+(docSel.has(d.id)?"checked":"")+' onchange="toggleDocSel(\''+d.id+'\',this.checked)"></td>':"")+"<td><b>"+esc(d.code)+"</b></td><td>"+fmtDate(d.date)+"</td>"+(kind==="quote"?"<td>"+fmtDate(d.validUntil)+"</td>":"")+"<td>"+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+'</td><td class="num">'+fmtMoney(docTotal(d))+"</td><td>"+docBadge(d)+'</td>'+(kind==="order"?'<td>'+orderDeliveryBadge(d)+'</td>':"")+'<td><div class="row-actions"><button class="abtn" title="Xem" onclick="docDetail(\''+d.id+'\')">'+EYE+"</button>"+
   ((kind==="order"?orderEditState(d).ok:["draft","sent"].includes(d.status))?'<button class="abtn" title="Sửa" onclick="docForm(\''+kind+"','"+d.id+'\')">'+PEN+"</button>":"")+
   (kind==="order"&&["draft","confirmed"].includes(d.status)&&!orderHasActiveExport(d)?'<button class="abtn" title="Xuất kho + giao hàng luôn (1 chạm)" onclick="quickExportComplete(\''+d.id+'\')">🚚</button>':"")+
-  '<button class="abtn" title="In" onclick="printDoc(\''+d.id+'\')">'+PRINT+"</button>"+
-  (d.status==="draft"?'<button class="abtn red" onclick="deleteDoc(\''+d.id+"')\">"+TRASH+"</button>":"")+"</div></td></tr>").join("")||'<tr><td colspan="7"><div class="empty">Chưa có '+(kind==="order"?"đơn hàng":"báo giá")+' nào.</div></td></tr>')+
+  '<button class="abtn" title="In" onclick="printDoc(\''+d.id+'\')">'+PRINT+"</button>"+(kind==="order"?'<button class="abtn red" title="Xóa đơn (tự hủy phiếu xuất + hóa đơn kèm theo)" onclick="deleteOrderSafe(\''+d.id+"')\">"+TRASH+"</button>":"")+
+  ((kind!=="order"&&d.status==="draft")?'<button class="abtn red" onclick="deleteDoc(\''+d.id+"')\">"+TRASH+"</button>":"")+"</div></td></tr>").join("")||'<tr><td colspan="7"><div class="empty">Chưa có '+(kind==="order"?"đơn hàng":"báo giá")+' nào.</div></td></tr>')+
  "</tbody></table></div>"+pagerHTML("doc",pg,"docPage")+"</div></div>";
  const s=$("#docSearch");s.addEventListener("input",e=>{docQ=e.target.value;setPage("doc",1);const v=e.target.value,pos=e.target.selectionStart;render();const n=$("#docSearch");n.focus();n.setSelectionRange(pos,pos)});
  $("#docStatus").addEventListener("change",e=>{docStatusFilter=e.target.value;setPage("doc",1);render()});const dd=$("#docDeliv");if(dd)dd.addEventListener("change",e=>{ordDelivFilter=e.target.value;setPage("doc",1);render()})}
@@ -1199,6 +1200,29 @@ function docPage(p){setPage("doc",p);render()}
 function exportDocsCSV(kind){const rows=[["Số","Ngày","Khách hàng","Tổng tiền","Trạng thái"]];
  DB.docs.filter(d=>d.kind===kind).forEach(d=>rows.push([d.code,fmtDate(d.date),partnerById(d.partnerId)?.name||"Khách lẻ",docTotal(d),(DOC_STATUS[kind][d.status]||[])[0]||d.status]));
  downloadCSV((kind==="order"?"don-hang":"bao-gia")+".csv",rows)}
+function toggleDocSel(id,on){if(on)docSel.add(id);else docSel.delete(id);render()}
+function toggleDocSelAll(cb){docPageIds.forEach(id=>{if(cb.checked)docSel.add(id);else docSel.delete(id)});render()}
+function cascadeDeleteDoc(d){
+ orderLinkedTxs(d).forEach(t=>{if(t.status!=="cancelled"){t.status="cancelled";logAct("Hủy phiếu xuất do xóa đơn",t.code)}});
+ DB.docs.filter(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status!=="cancelled").forEach(iv=>{iv.status="cancelled";logAct("Hủy hóa đơn do xóa đơn",iv.code)});
+ if(d.sourceId){const q=DB.docs.find(x=>x.id===d.sourceId);if(q&&q.kind==="quote"&&q.status==="converted")q.status="accepted"}
+ tomb(d.id);DB.docs=DB.docs.filter(x=>x.id!==d.id);logAct("Xóa đơn hàng",d.code)}
+function deleteOrderSafe(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
+ const txs=orderLinkedTxs(d).filter(t=>t.status!=="cancelled");
+ const invs=DB.docs.filter(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status!=="cancelled");
+ const paid=docPaid(d);
+ let msg="Xóa hẳn đơn "+d.code+" ("+fmtMoney(docTotal(d))+")? Dữ liệu đơn sẽ mất trên mọi máy.";
+ if(txs.length)msg+=" Đơn đã có "+txs.length+" phiếu xuất kho — các phiếu này sẽ bị HỦY để hoàn hàng về tồn và gỡ công nợ.";
+ if(invs.length)msg+=" Hóa đơn "+invs.map(i=>i.code).join(", ")+" đã xuất từ đơn này cũng sẽ bị hủy.";
+ if(paid>0)msg+=" Đơn đã ghi nhận thanh toán "+fmtMoney(paid)+" — khoản này cũng mất theo đơn.";
+ askConfirm("Xóa đơn hàng",msg,()=>{cascadeDeleteDoc(d);docSel.delete(id);save();render();toast("Đã xóa đơn "+d.code)})}
+function bulkDeleteDocs(){const list=[...docSel].map(id=>DB.docs.find(d=>d.id===id)).filter(Boolean);if(!list.length)return;
+ const nTx=list.reduce((n,d)=>n+orderLinkedTxs(d).filter(t=>t.status!=="cancelled").length,0);
+ const nInv=list.reduce((n,d)=>n+DB.docs.filter(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status!=="cancelled").length,0);
+ let msg="Xóa hẳn "+list.length+" đơn đã chọn trên mọi máy?";
+ if(nTx)msg+=" Kèm theo: "+nTx+" phiếu xuất kho sẽ bị hủy (hoàn hàng về tồn, gỡ công nợ).";
+ if(nInv)msg+=" "+nInv+" hóa đơn đã xuất từ các đơn này cũng bị hủy.";
+ askConfirm("Xóa nhiều đơn hàng",msg,()=>{list.forEach(d=>cascadeDeleteDoc(d));docSel.clear();save();render();toast("Đã xóa "+list.length+" đơn hàng")})}
 function deleteDoc(id){const d=DB.docs.find(x=>x.id===id);askConfirm("Xóa chứng từ","Xóa "+d.code+"?",()=>{tomb(id);DB.docs=DB.docs.filter(x=>x.id!==id);logAct("Xóa chứng từ",d.code);save();render()})}
 function orderEditState(d){
  if(!d||d.kind!=="order")return{ok:false,reason:""};
@@ -1681,7 +1705,7 @@ function confirmOrderDelivered(id){const d=DB.docs.find(x=>x.id===id);if(!d)retu
 function orderDeliveryBadge(d){const od=orderDelivery(d);return od?'<span class="badge '+od.cls+'">'+od.label+"</span>":"—"}
 
 /* ---------- Thu chi: unified cash ledger ---------- */
-let cfMonth="",cfType="",cfQ="",cfSource="";
+let cfMonth="",cfType="",cfQ="",cfSource="";let cfSel=new Set(),cfPageIds=[];
 function cfEvents(){
  const rows=[];
  (DB.cashEntries||[]).forEach(e=>rows.push({id:e.id,date:e.date,kind:e.kind,code:e.code||"",cat:e.category||"Khác",party:e.party||"",amount:Number(e.amount)||0,method:e.method||"cash",note:e.note||"",source:"Sổ quỹ (nhập tay)",manual:true}));
@@ -1712,6 +1736,7 @@ function vCashflow(r){
  const catMap={};rowsAll.forEach(e=>{const k=(e.kind==="thu"?"Thu · ":"Chi · ")+e.cat;catMap[k]=(catMap[k]||0)+e.amount});
  const catRows=Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
  const pg=paginate("cash",rows,20);
+ cfSel=new Set([...cfSel].filter(id=>rows.some(e=>e.manual&&e.id===id)));cfPageIds=pg.pageRows.filter(e=>e.manual).map(e=>e.id);
  const card=(l,v,sub,cls)=>'<div class="card stat '+(cls||"")+'"><div class="sl">'+l+'</div><div class="sv">'+v+'</div><div class="ss">'+sub+"</div></div>";
  r.innerHTML='<div class="grid stat-grid">'+
   card("Tổng thu (tháng chọn)",fmtMoney(thu),"Từ phiếu, đơn, công nợ + sổ quỹ","green")+
@@ -1726,8 +1751,8 @@ function vCashflow(r){
   '<div class="grow"><input id="cfQ" placeholder="Tìm theo hạng mục, người, ghi chú, số phiếu…" value="'+esc(cfQ)+'"></div>'+
   '<button class="btn sm" onclick="cfMonth=\'\';render()">Tất cả thời gian</button></div>'+
   '<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Dòng <b>tự động</b> lấy từ phiếu kho / đơn hàng / công nợ — muốn sửa thì sửa ở chứng từ gốc. Dòng <b>Sổ quỹ</b> là thu chi ngoài phiếu (xăng xe, lương, thuê mặt bằng…) — thêm / sửa / xóa ngay tại đây.</div>'+
-  '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Ngày</th><th>Số / nguồn</th><th>Loại</th><th>Hạng mục</th><th>Người / đối tác</th><th>Hình thức</th><th class="num">Thu</th><th class="num">Chi</th><th>Ghi chú</th><th></th></tr></thead><tbody>'+
-  (pg.pageRows.map(e=>"<tr><td>"+fmtDate(e.date)+"</td><td>"+(e.code?"<b>"+esc(e.code)+"</b><br>":"")+'<span style="font-size:11.5px;color:var(--muted)">'+esc(e.source)+'</span></td><td>'+(e.kind==="thu"?'<span class="badge b-green">Thu</span>':'<span class="badge b-red">Chi</span>')+"</td><td>"+esc(e.cat)+"</td><td>"+esc(e.party||"—")+"</td><td>"+cfMethodLabel(e.method)+'</td><td class="num">'+(e.kind==="thu"?fmtMoney(e.amount):"")+'</td><td class="num">'+(e.kind==="chi"?fmtMoney(e.amount):"")+"</td><td>"+esc(e.note||"")+"</td><td>"+(e.manual?'<div class="row-actions"><button class="abtn" title="Sửa" onclick="cashForm(\''+e.id+'\')">'+PEN+'</button><button class="abtn red" title="Xóa" onclick="deleteCash(\''+e.id+'\')">'+TRASH+"</button></div>":"")+"</td></tr>").join("")||'<tr><td colspan="10"><div class="empty">Chưa có dòng thu chi nào trong kỳ này.</div></td></tr>')+
+  (cfSel.size?'<div style="display:flex;gap:8px;align-items:center;background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:8px 12px;margin-bottom:10px"><b>Đã chọn '+cfSel.size+' phiếu thu/chi</b><span style="flex:1"></span><button class="btn danger sm" onclick="bulkDeleteCash()">Xóa các phiếu đã chọn</button><button class="btn sm" onclick="cfSel.clear();render()">Bỏ chọn</button></div>':"")+'<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:34px"><input type="checkbox" onchange="toggleCfSelAll(this)" '+(cfPageIds.length&&cfPageIds.every(id=>cfSel.has(id))?"checked":"")+'></th><th>Ngày</th><th>Số / nguồn</th><th>Loại</th><th>Hạng mục</th><th>Người / đối tác</th><th>Hình thức</th><th class="num">Thu</th><th class="num">Chi</th><th>Ghi chú</th><th></th></tr></thead><tbody>'+
+  (pg.pageRows.map(e=>"<tr>"+(e.manual?'<td><input type="checkbox" '+(cfSel.has(e.id)?"checked":"")+' onchange="toggleCfSel(\''+e.id+'\',this.checked)"></td>':"<td></td>")+"<td>"+fmtDate(e.date)+"</td><td>"+(e.code?"<b>"+esc(e.code)+"</b><br>":"")+'<span style="font-size:11.5px;color:var(--muted)">'+esc(e.source)+'</span></td><td>'+(e.kind==="thu"?'<span class="badge b-green">Thu</span>':'<span class="badge b-red">Chi</span>')+"</td><td>"+esc(e.cat)+"</td><td>"+esc(e.party||"—")+"</td><td>"+cfMethodLabel(e.method)+'</td><td class="num">'+(e.kind==="thu"?fmtMoney(e.amount):"")+'</td><td class="num">'+(e.kind==="chi"?fmtMoney(e.amount):"")+"</td><td>"+esc(e.note||"")+"</td><td>"+(e.manual?'<div class="row-actions"><button class="abtn" title="Sửa" onclick="cashForm(\''+e.id+'\')">'+PEN+'</button><button class="abtn red" title="Xóa" onclick="deleteCash(\''+e.id+'\')">'+TRASH+"</button></div>":"")+"</td></tr>").join("")||'<tr><td colspan="10"><div class="empty">Chưa có dòng thu chi nào trong kỳ này.</div></td></tr>')+
   "</tbody></table></div>"+pagerHTML("cash",pg,"cashPage")+
   (catRows.length?'<div class="section-title">Tổng hợp theo hạng mục (tháng chọn)</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Hạng mục</th><th class="num">Số tiền</th></tr></thead><tbody>'+catRows.map(([k,v])=>"<tr><td>"+esc(k)+'</td><td class="num">'+fmtMoney(v)+"</td></tr>").join("")+"</tbody></table></div>":"")+
   "</div></div>";
@@ -1758,6 +1783,10 @@ function cashForm(editId){
   else{const n=DB.cashEntries.length+1;rec.id=uid();rec.code=(rec.kind==="thu"?"PT":"PC")+String(n).padStart(3,"0");DB.cashEntries.unshift(rec);logAct("Thêm thu chi",rec.code+" · "+(rec.kind==="thu"?"Thu ":"Chi ")+fmtMoney(amt))}
   save();closeModal();render();toast("Đã lưu phiếu thu chi.")});
 }
+function toggleCfSel(id,on){if(on)cfSel.add(id);else cfSel.delete(id);render()}
+function toggleCfSelAll(cb){cfPageIds.forEach(id=>{if(cb.checked)cfSel.add(id);else cfSel.delete(id)});render()}
+function bulkDeleteCash(){const list=[...cfSel].map(id=>(DB.cashEntries||[]).find(e=>e.id===id)).filter(Boolean);if(!list.length)return;
+ askConfirm("Xóa nhiều phiếu thu/chi","Xóa hẳn "+list.length+" phiếu thu/chi nhập tay đã chọn trên mọi máy?",()=>{list.forEach(e=>{tomb(e.id);logAct("Xóa thu chi",e.code||"")});const gone=new Set(list.map(e=>e.id));DB.cashEntries=DB.cashEntries.filter(e=>!gone.has(e.id));cfSel.clear();save();render();toast("Đã xóa "+list.length+" phiếu thu/chi")})}
 function deleteCash(id){const e=(DB.cashEntries||[]).find(x=>x.id===id);if(!e)return;askConfirm("Xóa phiếu thu chi","Xóa "+(e.code||"phiếu")+" · "+fmtMoney(e.amount)+"?",()=>{tomb(id);DB.cashEntries=DB.cashEntries.filter(x=>x.id!==id);logAct("Xóa thu chi",(e.code||"")+" · "+fmtMoney(e.amount));save();render()})}
 function exportCashCSV(){const rows=[["Ngày","Số phiếu","Nguồn","Loại","Hạng mục","Người/đối tác","Hình thức","Thu","Chi","Ghi chú"]];cfEvents().forEach(e=>rows.push([fmtDate(e.date),e.code,e.source,e.kind==="thu"?"Thu":"Chi",e.cat,e.party,cfMethodLabel(e.method),e.kind==="thu"?e.amount:"",e.kind==="chi"?e.amount:"",e.note]));downloadCSV("so-thu-chi.csv",rows)}
 
