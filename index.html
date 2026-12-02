@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-16">
+<meta name="app-build" content="2026.12.01-17">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -737,6 +737,7 @@ function refreshLineStocks(kind){const mode=stockCheckMode(kind);const tb=$("#li
 function removeLine(btn){const tr=btn.closest("tr");const i=Number(tr.dataset.li);formLines.splice(i,1);renderLineRows($("#txf-kind")?$("#txf-kind").value:$("#docf-kind").value)}
 function addLine(kind){formLines.push({productId:"",name:"",qty:"",unit:"",price:""});renderLineRows(kind)}
 function txForm(kind,editId){const t=editId?DB.txs.find(x=>x.id===editId):null;
+ if(t&&t.status!=="draft"){toast("Phiếu "+t.code+" đã "+(t.status==="approved"?"duyệt":"hủy")+" — không sửa trực tiếp được, để tránh sai tồn kho và công nợ. Cần thay đổi thì hủy phiếu rồi lập phiếu mới.",true);return}
  if(!DB.warehouses.length){toast("Cần tạo ít nhất 1 kho hàng trước (mục Kho hàng).",true);return}
  formLines=t?t.lines.map(l=>Object.assign({},l,{name:prodById(l.productId)?.name||""})):[{productId:"",name:"",qty:"",unit:"",price:""}];
  openModal(mHead((t?"Sửa phiếu ":"Lập phiếu ")+txTypeLabel(kind).toLowerCase())+'<form id="txForm"><input type="hidden" id="txf-kind" value="'+kind+'"><div class="mbody"><div class="fgrid">'+
@@ -781,10 +782,15 @@ function saveTxForm(kind,t){const{lines,bad}=collectLines();
   logAct("Lập phiếu",code+" — "+txTypeLabel(kind))}
  save();closeModal();render();toast("Đã lưu phiếu. Duyệt phiếu để tính vào tồn kho / công nợ.")}
 function deleteTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;if(t.status!=="draft"){toast("Phiếu "+t.code+" không còn là phiếu nháp nên không xóa được — phiếu được giữ lại để đối chiếu tồn kho và công nợ (muốn gỡ thì dùng Hủy phiếu).",true);return}askConfirm("Xóa phiếu","Xóa phiếu "+t.code+"?",()=>{tomb(id);DB.txs=DB.txs.filter(x=>x.id!==id);unlinkExportFromDocs(id);logAct("Xóa phiếu",t.code);save();render()})}
-function approveTx(id){const t=DB.txs.find(x=>x.id===id);
+function approveTx(id,force){const t=DB.txs.find(x=>x.id===id);if(!t)return;
  if(t.type!=="import"&&t.type!=="return"){const sm=stockMap();const need={};t.lines.forEach(l=>{need[l.productId]=(need[l.productId]||0)+(Number(l.qty)||0)});for(const pid2 in need){const avail=(sm[t.warehouseId+"|"+pid2]||0);if(avail<need[pid2]){const p=prodById(pid2);toast("Không đủ tồn: "+(p?p.name:pid2)+" (tồn "+fmtN(avail)+", cần "+fmtN(need[pid2])+")",true);return}}}
+ if(!force&&t.type==="export"&&!(t.docId&&DB.docs.some(x=>x.id===t.docId&&x.kind==="order"))){const twin=DB.docs.find(dc=>dc.kind==="invoice"&&dc.status==="issued"&&dc.partnerId===t.partnerId&&!invoiceHasActiveOrder(dc)&&Math.abs(docTotal(dc)-txTotal(t))<1);
+  if(twin){askConfirm("Trùng với hóa đơn "+twin.code,"Khách này đã có hóa đơn "+twin.code+" đúng số tiền "+fmtMoney(txTotal(t))+" và hóa đơn đó đang tính công nợ. Nếu phiếu xuất này là CÙNG một lần bán với hóa đơn đó, duyệt sẽ tính nợ 2 lần. Chỉ bấm Đồng ý khi đây là lần bán khác.",()=>approveTx(id,true));return}}
  t.status="approved";logAct("Duyệt phiếu",t.code);save();render();toast("Đã duyệt phiếu "+t.code)}
-function cancelTx(id){const t=DB.txs.find(x=>x.id===id);askConfirm("Hủy phiếu","Hủy phiếu "+t.code+"? Tồn kho và công nợ sẽ được tính lại.",()=>{t.status="cancelled";if(t.type==="export")unlinkExportFromDocs(id);logAct("Hủy phiếu",t.code);save();render()})}
+function cancelTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;
+ if(t.status==="approved"&&(t.type==="import"||t.type==="return"||t.type==="transfer")){const sm=stockMap();const chk={};t.lines.forEach(l=>{const wh2=t.type==="transfer"?t.toWarehouseId:t.warehouseId;const k=wh2+"|"+l.productId;chk[k]=(chk[k]||0)+(Number(l.qty)||0)});
+  for(const k in chk){if((sm[k]||0)-chk[k]<-1e-9){const p=prodById(k.split("|")[1]);toast("Không hủy được phiếu "+t.code+": hủy sẽ làm âm tồn của "+(p?p.name:"")+" vì hàng đã bán/xuất đi rồi. Cần xử lý các phiếu xuất liên quan trước.",true);return}}}
+ askConfirm("Hủy phiếu","Hủy phiếu "+t.code+"? Tồn kho và công nợ sẽ được tính lại.",()=>{t.status="cancelled";if(t.type==="export")unlinkExportFromDocs(id);logAct("Hủy phiếu",t.code);save();render()})}
 function txDetail(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;const tot=txTotal(t),paid=Number(t.paidAmount)||0;
  openModal(mHead("Phiếu "+t.code+" — "+txTypeLabel(t.type))+'<div class="mbody">'+
  '<div class="kv"><div><div class="k">Ngày</div><div class="v">'+fmtDate(t.date)+'</div></div>'+
@@ -1622,7 +1628,7 @@ function userForm(id){const u=id?DB.users.find(x=>x.id===id):null;
   if(DB.users.some(x=>x.username===d.username&&x.id!==id)){toast("Tên đăng nhập đã tồn tại.",true);return}
   if(u)Object.assign(u,d);else DB.users.push(Object.assign({id:uid()},d));
   logAct(u?"Sửa tài khoản":"Thêm tài khoản",d.username);save();closeModal();render();toast("Đã lưu tài khoản.")})}
-function deleteUser(id){const u=DB.users.find(x=>x.id===id);askConfirm("Xóa tài khoản","Xóa tài khoản "+u.username+"?",()=>{DB.users=DB.users.filter(x=>x.id!==id);save();render()})}
+function deleteUser(id){const u=DB.users.find(x=>x.id===id);askConfirm("Xóa tài khoản","Xóa tài khoản "+u.username+"?",()=>{tomb(id);DB.users=DB.users.filter(x=>x.id!==id);save();render()})}
 function vSettings(r){const s=DB.settings;
  r.innerHTML='<div class="card"><div class="chead">Cài đặt</div><div class="cbody"><form id="setForm"><div class="fgrid">'+
  '<div class="field full"><label>Tên công ty (in trên chứng từ)</label><input id="sf-company" value="'+esc(s.company)+'"></div>'+
@@ -2537,9 +2543,10 @@ document.addEventListener('dblclick',function(e){e.preventDefault()});
    var tombs={};
    (local.tombstones||[]).concat(remote.tombstones||[]).forEach(function(x){ tombs[x]=1; });
    local.tombstones=Object.keys(tombs).slice(-3000);
-   ['partners','txs','payments','debtAdjustments','stockAdjustments','stocktakes','cashEntries','templates','extraProducts'].forEach(function(c){ if(remote[c]) local[c]=mergeColl(local[c], remote[c]); });
+   ['partners','txs','payments','debtAdjustments','stockAdjustments','stocktakes','cashEntries','templates','extraProducts','users','logs'].forEach(function(c){ if(remote[c]) local[c]=mergeColl(local[c], remote[c]); });
+   if(Array.isArray(local.logs)){ local.logs.sort(function(a,b){ return String(b.at||'').localeCompare(String(a.at||'')); }); if(local.logs.length>600) local.logs.length=600; }
    if(remote.docs) local.docs=mergeDocs(local.docs, remote.docs, tombs);
-   ['partners','txs','docs','payments','debtAdjustments','stockAdjustments','stocktakes','cashEntries','templates','extraProducts'].forEach(function(c){ if(Array.isArray(local[c])) local[c]=local[c].filter(function(x){ return !(x&&x.id&&tombs[x.id]); }); });
+   ['partners','txs','docs','payments','debtAdjustments','stockAdjustments','stocktakes','cashEntries','templates','extraProducts','users'].forEach(function(c){ if(Array.isArray(local[c])) local[c]=local[c].filter(function(x){ return !(x&&x.id&&tombs[x.id]); }); });
    if(remote.productEdits&&typeof remote.productEdits==='object'){ local.productEdits=Object.assign({}, local.productEdits||{}, remote.productEdits); }
    if(Array.isArray(remote.warehouses)&&remote.warehouses.length) local.warehouses=remote.warehouses.filter(function(w){ return !(w&&w.id&&tombs[w.id]); });
    if(remote.seq){ local.seq=local.seq||{}; Object.keys(remote.seq).forEach(function(k){ local.seq[k]=Math.max(Number(local.seq[k])||0, Number(remote.seq[k])||0); }); }
