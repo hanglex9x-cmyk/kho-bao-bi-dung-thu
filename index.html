@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-24">
+<meta name="app-build" content="2026.12.02-02">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -896,7 +896,7 @@ function txForm(kind,editId){const t=editId?DB.txs.find(x=>x.id===editId):null;
  '<div class="field"><label>Ngày *</label><input id="txf-date" type="date" value="'+(t?t.date:todayStr())+'" required></div>'+
  '<div class="field"><label>'+(kind==="transfer"?"Kho đi *":"Kho *")+'</label><select id="txf-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(t&&t.warehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>"+
  (kind==="transfer"?'<div class="field"><label>Kho đến *</label><select id="txf-towh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(t&&t.toWarehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>":"")+
- (kind!=="transfer"?'<div class="field"><label>'+(kind==="import"?"Nhà cung cấp":"Khách hàng")+' (gõ để tìm, để trống = lẻ)</label>'+comboHTML("txf-partner",t?partnerById(t.partnerId)?.name||"":"","Gõ tên khách hàng…","partnerAny")+"</div>":"")+
+ (kind!=="transfer"?'<div class="field"><label>'+(kind==="import"?"Nhà cung cấp":"Khách hàng")+' (gõ để tìm, để trống = lẻ)</label>'+comboHTML("txf-partner",t?partnerById(t.partnerId)?.name||"":"",kind==="import"?"Gõ tên nhà cung cấp…":"Gõ tên khách hàng…","partnerAny")+"</div>":"")+
  (kind!=="transfer"?'<div class="field"><label>'+(kind==="return"?"Đã hoàn tiền cho khách (đ)":"Đã thanh toán ngay (đ)")+'</label><input id="txf-paid" type="text" inputmode="numeric" class="amt-inp" value="'+(t?t.paidAmount||0:0)+'"></div>':"")+
  '<div class="field full"><label>Ghi chú</label><input id="txf-note" value="'+esc(t?(t.note||""):"")+'"></div>'+
  ((kind==="export"||kind==="transfer")?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">'+(allowNeg()?'Đang bật <b>CHO PHÉP BÁN ÂM</b> (ở mục Cài đặt): vẫn lưu được kể cả khi thiếu hàng — dòng thiếu hàng sẽ đỏ lên để dễ thấy.':'Không xuất quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được.')+'</div></div>':"")+
@@ -2566,7 +2566,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  +'<div class="field"><label>Ghi chú đơn</label><input id="docf-note" value=""></div>'
  +'<div class="co-warn">'+(allowNeg()?'Đang bật <b>CHO PHÉP BÁN ÂM</b>: vẫn lưu được đơn kể cả khi hàng không đủ — nhãn “Có thể bán” dưới ô số lượng cho biết tồn thực tế, phần vượt sẽ đỏ lên.':'Đơn không bán quá số hàng còn trong kho — nhãn <b>“Có thể bán”</b> dưới ô số lượng cho biết tồn thực tế; vượt tồn sẽ đỏ lên và không lưu được.')+'</div>'
  +'<div class="co-actions"><button class="btn primary co-save" type="submit">💾 Lưu đơn hàng</button><button class="btn co-inv" type="button" id="saveAndInvoiceBtn">🧾 Lưu &amp; xuất hóa đơn</button></div>'
- +'<div class="co-note">Đơn mới lưu ở trạng thái <b>Nháp</b> — sang mục <b>Đơn hàng</b> để Xác nhận, xuất kho và theo dõi giao hàng.</div>'
+ +'<div class="co-note">Đơn mới lưu là <b>Đã xác nhận</b> và tính công nợ ngay — sang mục <b>Đơn hàng</b> để xuất kho và theo dõi giao hàng.</div>'
  +'</div></aside></div></form>';
  renderLineRows("sales");
  const addInp=document.getElementById("co-add");
