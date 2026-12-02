@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-9">
+<meta name="app-build" content="2026.12.01-10">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -441,7 +441,10 @@ function pagerHTML(key,pg,onFn){if(pg.total<=1)return '<div class="pager"><span>
  '<button '+(pg.page>=pg.total?"disabled":"")+' onclick="'+onFn+'('+(pg.page+1)+')">›</button><button '+(pg.page>=pg.total?"disabled":"")+' onclick="'+onFn+'('+pg.total+')">»</button></div>'}
 /* ================= Modal ================= */
 function openModal(html,wide){$("#modalRoot").innerHTML='<div class="modal-back" id="modalBack"><div class="modal'+(wide?" wide":"")+'" role="dialog">'+html+"</div></div>";
- $("#modalBack").addEventListener("mousedown",e=>{if(e.target.id==="modalBack")closeModal()});fmtAmtSweep()}
+ const _mb=$("#modalBack");let _mbDown=false,_mbX=0,_mbY=0;
+ const _mbHit=e=>(e.target.id==="modalBack"&&e.clientX<_mb.clientWidth-20&&e.clientY<_mb.clientHeight-20);
+ _mb.addEventListener("mousedown",e=>{_mbDown=_mbHit(e);_mbX=e.clientX;_mbY=e.clientY});
+ _mb.addEventListener("mouseup",e=>{if(_mbDown&&_mbHit(e)&&Math.abs(e.clientX-_mbX)<8&&Math.abs(e.clientY-_mbY)<8)closeModal();_mbDown=false});fmtAmtSweep()}
 function closeModal(){$("#modalRoot").innerHTML="";document.removeEventListener("keydown",comboKeys)}
 function mHead(title){return '<div class="mhead"><span style="flex:1">'+esc(title)+'</span><button class="icon-btn" onclick="closeModal()" aria-label="Đóng">✕</button></div>'}
 let confirmCb=null;
@@ -1036,19 +1039,26 @@ function updateStRow(i){const tb=$("#stLineRows");if(!tb)return;const row=tb.que
  if(d===0){diffEl.textContent="Đúng ✓";diffEl.style.color="#059669";diffEl.style.fontWeight="700"}
  else if(d>0){diffEl.textContent="Thừa +"+fmtN(d);diffEl.style.color="#059669";diffEl.style.fontWeight="700"}
  else{diffEl.textContent="Thiếu -"+fmtN(-d);diffEl.style.color="#dc2626";diffEl.style.fontWeight="700"}}
-function updateStSummary(){const el=$("#stSummary");if(!el)return;let counted=0,diff=0,plus=0,minus=0;
+function updateStSummary(){saveStDraft();const el=$("#stSummary");if(!el)return;let counted=0,diff=0,plus=0,minus=0;
  stFormLines.forEach(l=>{if(!l.productId||l.actual===""||l.actual===null||l.actual===undefined)return;const sys=stSysQty(l);if(sys===null)return;counted++;const d=Number(l.actual)-sys;if(d!==0)diff++;if(d>0)plus+=d;if(d<0)minus+=-d});
  el.innerHTML="Đã đếm <b>"+counted+"</b> mặt hàng · Lệch <b>"+diff+"</b> mặt hàng"+(diff?(" (thừa +"+fmtN(plus)+", thiếu -"+fmtN(minus)+")"):"")+(counted&&!diff?" — khớp hết, tốt!":"")}
 function addStLine(){stFormLines.push({productId:"",name:"",unit:"",actual:""});renderStLines()}
 function removeStLine(btn){const tr=btn.closest("tr");const i=Number(tr.dataset.sli);stFormLines.splice(i,1);renderStLines()}
+const ST_DRAFT_KEY="ql_ban_hang_baobi_st_draft";
+function saveStDraft(){try{if(!$("#stocktakeForm"))return;const dEl=$("#stf-date"),wEl=$("#stf-wh"),nEl=$("#stf-note");const has=stFormLines.some(l=>l.productId||l.actual!=="");if(!has){localStorage.removeItem(ST_DRAFT_KEY);return}localStorage.setItem(ST_DRAFT_KEY,JSON.stringify({date:dEl?dEl.value:"",wh:wEl?wEl.value:"",note:nEl?nEl.value:"",lines:stFormLines.map(l=>({productId:l.productId,name:l.name,unit:l.unit,actual:l.actual}))}))}catch(e){}}
+function loadStDraft(){try{const raw=localStorage.getItem(ST_DRAFT_KEY);if(!raw)return null;const d=JSON.parse(raw);if(!d||!Array.isArray(d.lines)||!d.lines.length)return null;return d}catch(e){return null}}
+function clearStDraft(){try{localStorage.removeItem(ST_DRAFT_KEY)}catch(e){}}
+function discardStDraft(){clearStDraft();stocktakeForm();toast("Đã xóa bản kiểm dở, bắt đầu phiếu mới")}
 function stocktakeForm(){ensureDefaultWarehouse();if(!Array.isArray(DB.stocktakes))DB.stocktakes=[];
- stFormLines=[{productId:"",name:"",unit:"",actual:""}];
- const defWh=(stockWh&&whById(stockWh))?stockWh:DB.warehouses[0].id;
+ const _draft=loadStDraft();const _hasDraft=!!(_draft&&_draft.lines.some(l=>l.productId||l.actual!==""));
+ stFormLines=_hasDraft?_draft.lines.map(l=>({productId:l.productId||"",name:l.name||"",unit:l.unit||"",actual:(l.actual===undefined||l.actual===null)?"":l.actual})):[{productId:"",name:"",unit:"",actual:""}];
+ const defWh=(_hasDraft&&_draft.wh&&whById(_draft.wh))?_draft.wh:((stockWh&&whById(stockWh))?stockWh:DB.warehouses[0].id);
  openModal(mHead("Kiểm kho — đếm hàng thật ngoài kho")+'<form id="stocktakeForm"><div class="mbody">'+
  '<div style="background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.35);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px">Đếm số hàng <b>thật</b> ngoài kho rồi nhập vào cột <b>“Số đếm thực tế”</b> — cột chênh lệch tự tính cho mình. Xong bấm nút <b>“Lưu &amp; áp dụng”</b> ở dưới là số tồn trên máy tự sửa cho khớp số thật, không cần làm gì thêm.</div>'+
- '<div class="fgrid"><div class="field"><label>Ngày kiểm</label><input id="stf-date" type="date" value="'+todayStr()+'"></div>'+
+ (_hasDraft?'<div style="background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px">Đang mở lại <b>bản kiểm dở dang</b> đã tự lưu — các mặt hàng đã đếm trước đó vẫn còn nguyên. <button type="button" class="btn sm" onclick="discardStDraft()">Xóa nháp, làm mới</button></div>':'')+
+ '<div class="fgrid"><div class="field"><label>Ngày kiểm</label><input id="stf-date" type="date" value="'+(_hasDraft&&_draft.date?_draft.date:todayStr())+'"></div>'+
  '<div class="field"><label>Kho kiểm</label><select id="stf-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(defWh===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+'</select></div>'+
- '<div class="field full"><label>Ghi chú (không bắt buộc)</label><input id="stf-note" placeholder="Ví dụ: kiểm kho cuối tuần, đếm lại khu bao bì…"></div></div>'+
+ '<div class="field full"><label>Ghi chú (không bắt buộc)</label><input id="stf-note" value="'+(_hasDraft?esc(_draft.note||""):"")+'" placeholder="Ví dụ: kiểm kho cuối tuần, đếm lại khu bao bì…"></div></div>'+
  '<div class="section-title">Danh sách hàng đếm</div>'+
  '<div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th style="text-align:right">Tồn trên máy</th><th>Số đếm thực tế *</th><th style="text-align:right">Chênh lệch</th><th></th></tr></thead><tbody id="stLineRows"></tbody></table></div>'+
  '<button type="button" class="btn sm" onclick="addStLine()">+ Thêm hàng</button>'+
@@ -1079,7 +1089,7 @@ function saveStocktake(){const wh=$("#stf-wh").value;const w=whById(wh);if(!w){t
  DB.stocktakes.unshift({id:uid(),code:code,date:date,warehouseId:wh,note:note,at:new Date().toISOString(),user:SESSION?SESSION.name:"",lines:lines,appliedCodes:applied});
  const diffCount=lines.filter(l=>l.delta!==0).length;
  logAct("Kiểm kho",code+" · "+w.code+" · đếm "+lines.length+" SP, lệch "+diffCount+" SP"+(applied.length?" · phiếu điều chỉnh: "+applied.join(", "):""));
- save();closeModal();render();
+ clearStDraft();save();closeModal();render();
  toast(diffCount?("Đã lưu phiếu kiểm "+code+": "+diffCount+" mặt hàng lệch đã được sửa cho khớp với số đếm."):"Đã lưu phiếu kiểm "+code+": mọi mặt hàng đều khớp, không cần sửa gì.")}
 function stocktakeDetail(id){const k=(DB.stocktakes||[]).find(x=>x.id===id);if(!k)return;
  openModal(mHead("Phiếu kiểm kho "+k.code)+'<div class="mbody">'+
