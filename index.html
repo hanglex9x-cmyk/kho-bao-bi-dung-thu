@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-20">
+<meta name="app-build" content="2026.12.01-21">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -819,11 +819,12 @@ function updateFormTotal(){const tot=formLines.reduce((s,l)=>s+(Number(l.qty)||0
  const dEl=$("#docDiscount");if(dEl){const g=$("#docGrand");if(g)g.textContent=fmtMoney(tot-(parseAmt(dEl.value)))}fmtAmtSweep()}
 /* ---- Chặn bán âm: Đơn hàng và Phiếu xuất không được vượt số tồn ----
    Mỗi dòng hàng hiện "Còn: X" ngay dưới tên SP; dòng nào đặt/xuất quá tồn sẽ đỏ lên
-   và nút Lưu bị chặn kèm thông báo rõ tên SP + số còn lại. Không có nút tắt, áp dụng mọi vai trò.
+   và nút Lưu bị chặn kèm thông báo rõ tên SP + số còn lại. Có công tắc ở mục Cài đặt: "Cho phép bán âm tồn" (mặc định TẮT = chặn như cũ; BẬT = cho qua, vẫn hiện đỏ + cảnh báo âm tồn).
    Đơn hàng tính theo tổng tồn tất cả kho; Phiếu xuất / chuyển tính theo tồn tại kho đã chọn. */
 function totalStockOf(pid){const sm=stockMap();let t=0;DB.warehouses.forEach(w=>t+=sm[w.id+"|"+pid]||0);return t}
 function findOverStock(lines,mode,whId){const need={};(lines||[]).forEach(l=>{if(l&&l.productId)need[String(l.productId)]=(need[String(l.productId)]||0)+(Number(l.qty)||0)});
  for(const pid of Object.keys(need)){const p=prodById(pid);if(!p)continue;const avail=mode==="wh"?stockOf(whId,pid):totalStockOf(pid);if(need[pid]>avail)return{p,avail,need:need[pid]}}return null}
+function allowNeg(){return !!(DB.settings&&DB.settings.allowNegSell)}
 function stockCheckMode(kind){if(kind==="export"||kind==="transfer")return "wh";
  if(kind==="sales"){const dk=$("#docf-kind");return dk&&dk.value==="order"?($("#coWhSel")?"wh":"total"):null}return null}
 function refreshLineStocks(kind){const mode=stockCheckMode(kind);const tb=$("#lineRows");if(!tb)return;
@@ -852,7 +853,7 @@ function txForm(kind,editId){const t=editId?DB.txs.find(x=>x.id===editId):null;
  (kind!=="transfer"?'<div class="field"><label>'+(kind==="import"?"Nhà cung cấp":"Khách hàng")+' (gõ để tìm, để trống = lẻ)</label>'+comboHTML("txf-partner",t?partnerById(t.partnerId)?.name||"":"","Gõ tên khách hàng…","partnerAny")+"</div>":"")+
  (kind!=="transfer"?'<div class="field"><label>'+(kind==="return"?"Đã hoàn tiền cho khách (đ)":"Đã thanh toán ngay (đ)")+'</label><input id="txf-paid" type="text" inputmode="numeric" class="amt-inp" value="'+(t?t.paidAmount||0:0)+'"></div>':"")+
  '<div class="field full"><label>Ghi chú</label><input id="txf-note" value="'+esc(t?(t.note||""):"")+'"></div>'+
- ((kind==="export"||kind==="transfer")?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Không xuất quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được.</div></div>':"")+
+ ((kind==="export"||kind==="transfer")?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">'+(allowNeg()?'Đang bật <b>CHO PHÉP BÁN ÂM</b> (ở mục Cài đặt): vẫn lưu được kể cả khi thiếu hàng — dòng thiếu hàng sẽ đỏ lên để dễ thấy.':'Không xuất quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được.')+'</div></div>':"")+
  '</div>'+(kind==="return"?'<div class="fgrid"><div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Phiếu trả hàng: khi <b>Duyệt</b>, hàng sẽ <b>về lại kho</b> và tiền hàng trả được <b>trừ vào công nợ</b> của khách. Phần tiền đã hoàn mặt cho khách nhập ở ô <b>Đã hoàn tiền cho khách</b> — khoản này ra khỏi quỹ và hiện ở mục Thu chi.</div></div></div>':"")+'<div class="section-title">Dòng hàng</div>'+
  '<div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div>'+
  '<button type="button" class="btn sm" onclick="addLine(\''+kind+'\')">+ Thêm dòng</button>'+
@@ -878,7 +879,7 @@ function saveTxForm(kind,t){const{lines,bad}=collectLines();
   if(pin.value.trim()&&!partner){toast("Không xác định được đối tác.",true);return}}
  const data={date:$("#txf-date").value,warehouseId:whId,toWarehouseId:kind==="transfer"?$("#txf-towh").value:"",partnerId:partner?partner.id:"",note:$("#txf-note").value.trim(),paidAmount:kind!=="transfer"?(parseAmt($("#txf-paid").value)):0,lines};
  if(kind==="transfer"&&data.warehouseId===data.toWarehouseId){toast("Kho đi và kho đến phải khác nhau.",true);return}
- if(kind==="export"||kind==="transfer"){const ov=findOverStock(lines,"wh",whId);if(ov){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", phiếu cần "+fmtN(ov.need)+". Hãy giảm số lượng hoặc nhập thêm hàng trước.",true);return}}
+ if(kind==="export"||kind==="transfer"){const ov=findOverStock(lines,"wh",whId);if(ov&&!allowNeg()){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", phiếu cần "+fmtN(ov.need)+". Hãy giảm số lượng hoặc nhập thêm hàng trước.",true);return}}
  const total=lines.reduce((s,l)=>s+l.qty*l.price,0);
  if(data.paidAmount>total){toast("Số tiền đã thanh toán vượt tổng tiền phiếu.",true);return}
  if(t){Object.assign(t,data);logAct("Sửa phiếu",t.code)}
@@ -888,13 +889,13 @@ function saveTxForm(kind,t){const{lines,bad}=collectLines();
  save();closeModal();render();toast("Đã lưu phiếu. Duyệt phiếu để tính vào tồn kho / công nợ.")}
 function deleteTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;if(t.status!=="draft"){toast("Phiếu "+t.code+" không còn là phiếu nháp nên không xóa được — phiếu được giữ lại để đối chiếu tồn kho và công nợ (muốn gỡ thì dùng Hủy phiếu).",true);return}askConfirm("Xóa phiếu","Xóa phiếu "+t.code+"?",()=>{tomb(id);DB.txs=DB.txs.filter(x=>x.id!==id);unlinkExportFromDocs(id);logAct("Xóa phiếu",t.code);save();render()})}
 function approveTx(id,force){const t=DB.txs.find(x=>x.id===id);if(!t)return;
- if(t.type!=="import"&&t.type!=="return"){const sm=stockMap();const need={};t.lines.forEach(l=>{need[l.productId]=(need[l.productId]||0)+(Number(l.qty)||0)});for(const pid2 in need){const avail=(sm[t.warehouseId+"|"+pid2]||0);if(avail<need[pid2]){const p=prodById(pid2);toast("Không đủ tồn: "+(p?p.name:pid2)+" (tồn "+fmtN(avail)+", cần "+fmtN(need[pid2])+")",true);return}}}
+ if(!allowNeg()&&t.type!=="import"&&t.type!=="return"){const sm=stockMap();const need={};t.lines.forEach(l=>{need[l.productId]=(need[l.productId]||0)+(Number(l.qty)||0)});for(const pid2 in need){const avail=(sm[t.warehouseId+"|"+pid2]||0);if(avail<need[pid2]){const p=prodById(pid2);toast("Không đủ tồn: "+(p?p.name:pid2)+" (tồn "+fmtN(avail)+", cần "+fmtN(need[pid2])+")",true);return}}}
  if(!force&&t.type==="export"&&!(t.docId&&DB.docs.some(x=>x.id===t.docId&&x.kind==="order"))){const twin=DB.docs.find(dc=>dc.kind==="invoice"&&dc.status==="issued"&&dc.partnerId===t.partnerId&&!invoiceHasActiveOrder(dc)&&Math.abs(docTotal(dc)-txTotal(t))<1);
   if(twin){askConfirm("Trùng với hóa đơn "+twin.code,"Khách này đã có hóa đơn "+twin.code+" đúng số tiền "+fmtMoney(txTotal(t))+" và hóa đơn đó đang tính công nợ. Nếu phiếu xuất này là CÙNG một lần bán với hóa đơn đó, duyệt sẽ tính nợ 2 lần. Chỉ bấm Đồng ý khi đây là lần bán khác.",()=>approveTx(id,true));return}}
  t.status="approved";logAct("Duyệt phiếu",t.code);save();render();toast("Đã duyệt phiếu "+t.code)}
 function cancelTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;
  if(t.status==="approved"&&(t.type==="import"||t.type==="return"||t.type==="transfer")){const sm=stockMap();const chk={};t.lines.forEach(l=>{const wh2=t.type==="transfer"?t.toWarehouseId:t.warehouseId;const k=wh2+"|"+l.productId;chk[k]=(chk[k]||0)+(Number(l.qty)||0)});
-  for(const k in chk){if((sm[k]||0)-chk[k]<-1e-9){const p=prodById(k.split("|")[1]);toast("Không hủy được phiếu "+t.code+": hủy sẽ làm âm tồn của "+(p?p.name:"")+" vì hàng đã bán/xuất đi rồi. Cần xử lý các phiếu xuất liên quan trước.",true);return}}}
+  for(const k in chk){if(!allowNeg()&&(sm[k]||0)-chk[k]<-1e-9){const p=prodById(k.split("|")[1]);toast("Không hủy được phiếu "+t.code+": hủy sẽ làm âm tồn của "+(p?p.name:"")+" vì hàng đã bán/xuất đi rồi. Cần xử lý các phiếu xuất liên quan trước.",true);return}}}
  askConfirm("Hủy phiếu","Hủy phiếu "+t.code+"? Tồn kho và công nợ sẽ được tính lại.",()=>{t.status="cancelled";if(t.type==="export")unlinkExportFromDocs(id);logAct("Hủy phiếu",t.code);save();render()})}
 function txDetail(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;const tot=txTotal(t),paid=Number(t.paidAmount)||0;
  openModal(mHead("Phiếu "+t.code+" — "+txTypeLabel(t.type))+'<div class="mbody">'+
@@ -1407,7 +1408,7 @@ function saveDocForm(kind,d,withInvoice){const{lines,bad}=collectLines();
  const pin=$("#docf-partner");const partner=pin.value.trim()?resolvePartner(pin,true):null;
  const discount=parseAmt($("#docDiscount").value);
  const sub=lines.reduce((s,l)=>s+l.qty*l.price,0);if(discount>sub){toast("Chiết khấu vượt tổng tiền hàng.",true);return}
- if(kind==="order"){const _wEl=$("#coWhSel");const ov=findOverStock(lines,_wEl?"wh":"total",_wEl?_wEl.value:"");if(ov){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", đơn cần "+fmtN(ov.need)+". Hãy giảm số lượng, hoặc nhập hàng / nhập tồn đầu ở mục Tồn kho trước.",true);return}}
+ if(kind==="order"){const _wEl=$("#coWhSel");const ov=findOverStock(lines,_wEl?"wh":"total",_wEl?_wEl.value:"");if(ov&&!allowNeg()){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", đơn cần "+fmtN(ov.need)+". Hãy giảm số lượng, hoặc nhập hàng / nhập tồn đầu ở mục Tồn kho trước.",true);return}}
  const data={date:$("#docf-date").value,partnerId:partner?partner.id:"",discount,note:$("#docf-note").value.trim(),lines};if(kind==="order"){const _wEl2=$("#coWhSel");if(_wEl2&&_wEl2.value)data.warehouseId=_wEl2.value}
  if(kind==="quote")data.validUntil=$("#docf-valid").value||"";
  if(d){let extra="";if(kind==="order"){const es2=orderEditState(d);if(!es2.ok){toast(es2.reason,true);return}if(es2.draftExports&&es2.draftExports.length){const codes=es2.draftExports.map(t=>t.code).join(", ");DB.txs=DB.txs.filter(t=>!es2.draftExports.includes(t));d.exportTxId="";d.exportTxIds=[];if(d.status==="fulfilled"){d.status=d.statusBeforeExport||"confirmed";delete d.statusBeforeExport}extra=" Đã xóa phiếu xuất nháp "+codes+" — tạo lại phiếu xuất theo đơn mới."}}
@@ -1526,7 +1527,7 @@ function doCreateExports(d,dateStr){
   const sm=stockMap();const used={};const byWh={};
   for(const l of d.lines){let need=Number(l.qty)||0;if(!l.productId||need<=0)continue;
    for(const w of DB.warehouses){if(need<=0)break;const key=w.id+"|"+l.productId;const avail=Number(sm[key]||0)-(used[key]||0);if(avail<=0)continue;const take=Math.min(avail,need);(byWh[w.id]=byWh[w.id]||[]).push({productId:l.productId,qty:take,unit:l.unit,price:l.price});used[key]=(used[key]||0)+take;need-=take}
-   if(need>0){toast("Không đủ hàng cho "+(prodById(l.productId)?.name||"")+" — tổng kho còn thiếu "+fmtN(need)+".",true);return}}
+   if(need>0){if(!allowNeg()){toast("Không đủ hàng cho "+(prodById(l.productId)?.name||"")+" — tổng kho còn thiếu "+fmtN(need)+".",true);return}const _w1=DB.warehouses[0].id;const _arr=(byWh[_w1]=byWh[_w1]||[]);const _ex=_arr.find(x=>x.productId===l.productId);if(_ex)_ex.qty+=need;else _arr.push({productId:l.productId,qty:need,unit:l.unit,price:l.price})}}
   const codes=[];d.exportTxIds=[];
   Object.keys(byWh).forEach(whId=>{const tx={id:uid(),code:nextCode("PX"),type:"export",docId:d.id,status:"approved",date:dateStr,warehouseId:whId,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"delivered",deliveredAt:dateStr,vehicle:"",driver:"",deliveryNote:"",lines:byWh[whId]};DB.txs.unshift(tx);codes.push(tx.code);d.exportTxIds.push(tx.id)});
   d.exportTxId=d.exportTxIds[0]||"";
@@ -1740,10 +1741,10 @@ function vSettings(r){const s=DB.settings;
  '<div class="field"><label>Địa chỉ</label><input id="sf-addr" value="'+esc(s.address)+'"></div>'+
  '<div class="field"><label>Điện thoại</label><input id="sf-phone" value="'+esc(s.phone)+'"></div>'+
  '<div class="field"><label>Mã số thuế</label><input id="sf-tax" value="'+esc(s.tax)+'"></div>'+
- '<div class="field"><label>Ngân hàng nhận tiền (VietQR)</label><select id="sf-bankbin">'+bankOptions(s.bankBin)+'</select></div><div class="field"><label>Số tài khoản</label><input id="sf-bankacc" value="'+esc(s.bankAccount||"")+'" placeholder="VD: 12345678901"></div><div class="field full"><label>Tên chủ tài khoản</label><input id="sf-bankname" value="'+esc(s.bankName||"")+'" placeholder="Viết IN HOA không dấu, như trên tài khoản ngân hàng"></div><div class="field full" style="font-size:12.5px;color:var(--muted)">Điền đủ ngân hàng + số tài khoản: khi in <b>hóa đơn A5</b> mà đơn còn nợ, app tự in mã <b>VietQR</b> chứa đúng số tiền cần thanh toán để khách quét trả. Báo giá không hiện mã QR.</div></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">Lưu cài đặt</button>'+
+ '<div class="field"><label>Ngân hàng nhận tiền (VietQR)</label><select id="sf-bankbin">'+bankOptions(s.bankBin)+'</select></div><div class="field"><label>Số tài khoản</label><input id="sf-bankacc" value="'+esc(s.bankAccount||"")+'" placeholder="VD: 12345678901"></div><div class="field full"><label>Tên chủ tài khoản</label><input id="sf-bankname" value="'+esc(s.bankName||"")+'" placeholder="Viết IN HOA không dấu, như trên tài khoản ngân hàng"></div><div class="field full" style="font-size:12.5px;color:var(--muted)">Điền đủ ngân hàng + số tài khoản: khi in <b>hóa đơn A5</b> mà đơn còn nợ, app tự in mã <b>VietQR</b> chứa đúng số tiền cần thanh toán để khách quét trả. Báo giá không hiện mã QR.</div><div class="field full"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:400"><input type="checkbox" id="sf-neg" '+(s.allowNegSell?"checked":"")+' style="margin-top:2px;width:16px;height:16px;flex:0 0 16px"><span><b>Cho phép bán âm tồn</b> — bật lên thì vẫn lập đơn / xuất kho / duyệt phiếu được kể cả khi hàng trong kho không đủ (tồn sẽ bị âm và app hiện cảnh báo để nhập bù sau). Tắt = chặn bán quá tồn như mặc định. Cài đặt này đồng bộ cho mọi máy.</span></label></div></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">Lưu cài đặt</button>'+
  '<button class="btn" type="button" onclick="resetTrial()">Đặt lại dữ liệu</button></div>'+
  '<p style="font-size:12.5px;color:var(--muted)">“Đặt lại dữ liệu” (chỉ Quản trị viên) xóa toàn bộ phiếu, đơn hàng, công nợ trên MỌI máy đang đồng bộ — chỉ dùng khi muốn bắt đầu lại từ đầu.</p></form></div></div>';
- $("#setForm").addEventListener("submit",e=>{e.preventDefault();DB.settings={company:$("#sf-company").value.trim(),address:$("#sf-addr").value.trim(),phone:$("#sf-phone").value.trim(),tax:$("#sf-tax").value.trim(),bankBin:$("#sf-bankbin").value,bankAccount:$("#sf-bankacc").value.trim(),bankName:$("#sf-bankname").value.trim()};save();toast("Đã lưu cài đặt.")})}
+ $("#setForm").addEventListener("submit",e=>{e.preventDefault();DB.settings={company:$("#sf-company").value.trim(),address:$("#sf-addr").value.trim(),phone:$("#sf-phone").value.trim(),tax:$("#sf-tax").value.trim(),bankBin:$("#sf-bankbin").value,bankAccount:$("#sf-bankacc").value.trim(),bankName:$("#sf-bankname").value.trim(),allowNegSell:$("#sf-neg").checked};save();toast("Đã lưu cài đặt.")})}
 function resetTrial(){if(!SESSION||SESSION.role!=="admin"){toast("Chỉ tài khoản Quản trị viên mới đặt lại được dữ liệu.",true);return}
  askConfirm("Đặt lại toàn bộ dữ liệu","Đặt lại sẽ XÓA SẠCH phiếu, đơn hàng, công nợ trên MỌI máy đang đồng bộ và không khôi phục được. Chỉ dùng khi muốn bắt đầu lại từ đầu. Tiếp tục?",()=>{
  askConfirm("Xác nhận lần cuối","Chắc chắn xóa sạch toàn bộ dữ liệu thật của shop?",()=>{const theme=DB.theme,ep=(Number(DB.epoch)||0)+1;DB=blankDB();DB.theme=theme;DB.epoch=ep;save();render();toast("Đã đặt lại dữ liệu — áp dụng cho mọi máy khi đồng bộ.")})})}
@@ -2466,7 +2467,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  +'<div class="field" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px"><div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div><div class="fgrid" style="grid-template-columns:1fr"><div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div><div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div><div class="field"><label>Địa chỉ</label><input id="nc-addr"></div><div class="field"><label>Ghi chú</label><input id="nc-note"></div></div><div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button><button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button></div></div></div>'
  +'<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="0"></div>'
  +'<div class="field"><label>Ghi chú đơn</label><input id="docf-note" value=""></div>'
- +'<div class="co-warn">Đơn không bán quá số hàng còn trong kho — nhãn <b>“Có thể bán”</b> dưới ô số lượng cho biết tồn thực tế; vượt tồn sẽ đỏ lên và không lưu được.</div>'
+ +'<div class="co-warn">'+(allowNeg()?'Đang bật <b>CHO PHÉP BÁN ÂM</b>: vẫn lưu được đơn kể cả khi hàng không đủ — nhãn “Có thể bán” dưới ô số lượng cho biết tồn thực tế, phần vượt sẽ đỏ lên.':'Đơn không bán quá số hàng còn trong kho — nhãn <b>“Có thể bán”</b> dưới ô số lượng cho biết tồn thực tế; vượt tồn sẽ đỏ lên và không lưu được.')+'</div>'
  +'<div class="co-actions"><button class="btn primary co-save" type="submit">💾 Lưu đơn hàng</button><button class="btn co-inv" type="button" id="saveAndInvoiceBtn">🧾 Lưu &amp; xuất hóa đơn</button></div>'
  +'<div class="co-note">Đơn mới lưu ở trạng thái <b>Nháp</b> — sang mục <b>Đơn hàng</b> để Xác nhận, xuất kho và theo dõi giao hàng.</div>'
  +'</div></aside></div></form>';
