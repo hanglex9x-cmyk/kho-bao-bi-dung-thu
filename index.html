@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-18">
+<meta name="app-build" content="2026.12.01-19">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -239,6 +239,47 @@ html,body{overflow-x:hidden;overflow-x:clip;overscroll-behavior:none}
  .co-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);font-weight:800;font-size:15px;background:var(--card);border-radius:16px 16px 0 0}
  .co-sheet-body{overflow-y:auto;padding:10px;display:grid;gap:10px;overscroll-behavior:contain}
 }
+</style>
+
+<style id="theme19">
+/* ===== Build -19: giao diện sáng kiểu mẫu tham chiếu (sidebar trắng, hero xanh đậm) ===== */
+html:not([data-theme="dark"]) .sidebar{background:#ffffff;border-right:1px solid var(--border);color:#334155}
+html:not([data-theme="dark"]) .sidebar .brand{border-bottom:1px solid var(--border)}
+html:not([data-theme="dark"]) .sidebar .brand .t1{color:#0f172a}
+html:not([data-theme="dark"]) .sidebar .brand .t2{color:#94a3b8}
+html:not([data-theme="dark"]) .nav-group .glabel{color:#9aa5b1}
+html:not([data-theme="dark"]) .nav-item{color:#3c4a42}
+html:not([data-theme="dark"]) .nav-item:hover{background:#f1f5f3}
+html:not([data-theme="dark"]) .nav-item.active{background:#e6f6ec;color:#0c7a3f;font-weight:700}
+html:not([data-theme="dark"]) .sidebar .foot{border-top:1px solid var(--border)}
+html:not([data-theme="dark"]) #logoutBtn{background:#f1f5f9!important;color:#0f172a!important;border:1px solid var(--border)!important}
+.db-greet{padding:16px 18px;margin-bottom:14px}
+.db-greet-t{font-size:19px;font-weight:800}
+.db-greet-s{color:var(--muted);font-size:12.5px;margin-top:3px}
+.db-top{display:grid;grid-template-columns:repeat(3,1fr) 1.25fr;gap:14px;margin-bottom:14px}
+@media(max-width:1100px){.db-top{grid-template-columns:1fr 1fr}}
+.db-hero{background:linear-gradient(135deg,#0e7a3d,#16a34a);color:#fff;border-radius:16px;padding:14px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:center}
+.db-hero .sl{font-size:12px;opacity:.88;font-weight:600}
+.db-hero-v{font-size:25px;font-weight:800;margin:3px 0;white-space:nowrap}
+.db-hero-s{font-size:12.5px;opacity:.92}
+.db-alert{background:#fdf1f0;border:1px solid #f5c6c0;border-radius:14px;padding:12px 16px;margin-bottom:14px}
+[data-theme="dark"] .db-alert{background:#2a1512;border-color:#5b2b25}
+.db-alert-t{font-weight:800;color:#b3352c;margin-bottom:4px}
+.db-alert ul{margin:0;padding-left:18px;font-size:13px;color:#7c2d26}
+[data-theme="dark"] .db-alert ul{color:#f0b8b0}
+.db-ok{background:#ecfdf3;border:1px solid #a7e8c0;color:#0c7a3f;border-radius:14px;padding:12px 16px;margin-bottom:14px;font-size:13.5px;font-weight:600}
+.db-progress{height:6px;background:#eef2f0;border-radius:99px;margin:12px 16px 0;overflow:hidden}
+.db-progress i{display:block;height:100%;background:#16a34a;border-radius:99px}
+.db-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:14px 16px}
+@media(max-width:1100px){.db-steps{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){.db-steps{grid-template-columns:1fr}}
+.db-step{display:flex;gap:10px;align-items:flex-start;background:var(--hover);border:1px solid var(--border);border-radius:12px;padding:10px 12px}
+.db-step.done{background:#ecfdf3;border-color:#bbe9cd}
+[data-theme="dark"] .db-step.done{background:#12291a;border-color:#1d4d2e}
+.db-step-ic{width:26px;height:26px;border-radius:50%;background:#d7dee9;color:#475569;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex:0 0 26px}
+.db-step.done .db-step-ic{background:#16a34a;color:#fff}
+.db-step-t{font-weight:700;font-size:13.5px}
+.db-step-s{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -522,6 +563,33 @@ function vDashboard(r){const sm=stockMap();let stockVal=0,stockQty=0;
  const pendOrders=DB.docs.filter(d=>d.kind==="order"&&d.status==="draft").length;
  const pendQuotes=DB.docs.filter(d=>d.kind==="quote"&&(d.status==="draft"||d.status==="sent")).length;
  const card=(label,val,sub,cls)=>'<div class="card stat '+(cls||"")+'"><div class="sl">'+label+'</div><div class="sv">'+val+'</div><div class="ss">'+sub+"</div></div>";
+ const today=todayStr();
+ const ordersToday=DB.docs.filter(d=>d.kind==="order"&&d.date===today&&d.status!=="cancelled").length;
+ const expToday=DB.txs.filter(t=>t.type==="export"&&t.status==="approved"&&t.date===today);
+ const revToday=expToday.reduce((a,t)=>a+txTotal(t),0);
+ const stToday=DB.stocktakes.filter(t=>t.date===today).length;
+ const soldIds=new Set(),movedIds=new Set();
+ DB.txs.forEach(t=>{if(t.status!=="approved")return;(t.lines||[]).forEach(l=>{movedIds.add(l.productId);if(t.type==="export")soldIds.add(l.productId)})});
+ DB.docs.forEach(d=>{if(d.status==="cancelled"||d.status==="draft")return;(d.lines||[]).forEach(l=>{if(l.productId)soldIds.add(l.productId)})});
+ let zeroCost=0,outStock=0;
+ allProducts().forEach(p=>{if(soldIds.has(p.id)&&!(Number(p.cost)>0))zeroCost++;
+  if(movedIds.has(p.id)){let q=0;DB.warehouses.forEach(w=>q+=sm[w.id+"|"+p.id]||0);if(q<=0)outStock++}});
+ const hour=new Date().getHours();const greet=hour<11?"Chào buổi sáng":hour<13?"Chào buổi trưa":hour<18?"Chào buổi chiều":"Chào buổi tối";
+ const uname=(typeof SESSION!=="undefined"&&SESSION&&SESSION.name)?SESSION.name:"bạn";
+ const wd=["Chủ nhật","Thứ 2","Thứ 3","Thứ 4","Thứ 5","Thứ 6","Thứ 7"][new Date().getDay()];
+ const alerts=[];
+ if(pendTx)alerts.push("Có <b>"+pendTx+" phiếu</b> nhập / xuất / chuyển kho đang chờ duyệt.");
+ if(unDeliv)alerts.push("Có <b>"+unDeliv+" đơn xuất</b> chưa giao xong cho khách.");
+ if(zeroCost)alerts.push("Có <b>"+zeroCost+" sản phẩm</b> đã bán nhưng chưa nhập giá vốn — lãi đang bị tính 100%.");
+ if(outStock)alerts.push("Có <b>"+outStock+" sản phẩm</b> đã hết hàng trong kho.");
+ const steps=[
+  {done:ordersToday>0,t:"Đơn hàng mới hôm nay",s:ordersToday?ordersToday+" đơn đã tạo hôm nay":"Chưa có đơn nào hôm nay"},
+  {done:pendOrders===0,t:"Xác nhận đơn hàng",s:pendOrders?"Còn "+pendOrders+" đơn nháp chờ xác nhận":"Không còn đơn nháp chờ xác nhận"},
+  {done:pendTx===0,t:"Duyệt phiếu kho",s:pendTx?"Còn "+pendTx+" phiếu chờ duyệt":"Đã duyệt hết phiếu nhập / xuất / chuyển"},
+  {done:unDeliv===0,t:"Giao hàng cho khách",s:unDeliv?"Còn "+unDeliv+" đơn xuất chưa giao xong":"Mọi đơn xuất đã giao xong"},
+  {done:expToday.length>0,t:"Xuất kho hôm nay",s:expToday.length?expToday.length+" phiếu xuất · "+fmtMoney(revToday):"Chưa xuất kho hôm nay"},
+  {done:stToday>0,t:"Kiểm kho",s:stToday?"Đã kiểm kho "+stToday+" lần hôm nay":"Hôm nay chưa kiểm kho"}];
+ const doneN=steps.filter(x=>x.done).length;
  /* monthly in/out trend (approved vouchers, last 6 months) */
  const months=[];const now=new Date();
  for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);months.push({key:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),label:"T"+(d.getMonth()+1),imp:0,exp:0})}
@@ -529,15 +597,22 @@ function vDashboard(r){const sm=stockMap();let stockVal=0,stockQty=0;
  const maxV=Math.max(1,...months.map(m=>Math.max(m.imp,m.exp)));
  const bars=months.map(m=>{const ih=Math.round(m.imp/maxV*110),eh=Math.round(m.exp/maxV*110);
   return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="display:flex;gap:3px;align-items:flex-end;height:114px"><div title="Nhập: '+fmtMoney(m.imp)+'" style="width:13px;background:#10b981;border-radius:3px 3px 0 0;height:'+Math.max(2,ih)+'px"></div><div title="Xuất: '+fmtMoney(m.exp)+'" style="width:13px;background:#ef4444;border-radius:3px 3px 0 0;height:'+Math.max(2,eh)+'px"></div></div><div style="font-size:11px;color:var(--muted)">'+m.label+"</div></div>"}).join("");
- r.innerHTML='<div class="trial-banner">Dữ liệu đồng bộ Google Sheet dùng chung — mọi máy thấy giống nhau. Hàng hóa đã nạp sẵn '+allProducts().length+' sản phẩm bao bì.</div>'+
+ r.innerHTML='<div class="card db-greet"><div class="db-greet-t">'+greet+", "+esc(uname)+'!</div><div class="db-greet-s">'+wd+", "+fmtDate(today)+" · "+allProducts().length+' sản phẩm trong danh mục · Dữ liệu đồng bộ Google Sheet dùng chung — mọi máy thấy giống nhau.</div></div>'+
+ '<div class="db-top">'+
+ card("Doanh thu xuất kho hôm nay",fmtMoney(revToday),expToday.length+" phiếu xuất đã duyệt hôm nay","green")+
+ card("Phiếu chờ duyệt",fmtN(pendTx),"Nhập / Xuất / Chuyển chưa duyệt",pendTx?"warn":"")+
+ card("Đơn xuất chưa chở",fmtN(unDeliv),"Chưa chở hoặc đang chở",unDeliv?"warn":"")+
+ '<div class="db-hero"><div class="sl">Khách còn nợ (phải thu)</div><div class="db-hero-v">'+fmtMoney(custDebt)+'</div><div class="db-hero-s">Còn nợ nhà cung cấp: '+fmtMoney(nccDebt)+"</div></div>"+
+ "</div>"+
+ (alerts.length?'<div class="db-alert"><div class="db-alert-t">Cần kiểm tra</div><ul>'+alerts.map(a=>"<li>"+a+"</li>").join("")+"</ul></div>"
+  :'<div class="db-ok">Mọi thứ ổn — không có mục nào cần kiểm tra.</div>')+
+ '<div class="card" style="margin-bottom:14px"><div class="chead">Quy trình vận hành hôm nay <span style="margin-left:auto" class="badge b-green">'+doneN+"/"+steps.length+' bước hoàn thành</span></div><div class="db-progress"><i style="width:'+Math.round(doneN/steps.length*100)+'%"></i></div><div class="db-steps">'+
+ steps.map((x,i)=>'<div class="db-step'+(x.done?" done":"")+'"><div class="db-step-ic">'+(x.done?"✓":(i+1))+'</div><div><div class="db-step-t">'+x.t+'</div><div class="db-step-s">'+x.s+"</div></div></div>").join("")+
+ "</div></div>"+
  '<div class="grid stat-grid">'+
  card("Tổng sản phẩm",fmtN(allProducts().length),"Trong danh mục hàng hóa","")+
  card("Tổng tồn kho",fmtN(stockQty),"Đơn vị tính hỗn hợp theo từng SP","")+
  card("Giá trị tồn kho",fmtMoney(stockVal),"Tính theo giá vốn","green")+
- card("Phiếu chờ duyệt",fmtN(pendTx),"Nhập / Xuất / Chuyển chưa duyệt",pendTx?"warn":"")+
- card("Đơn xuất chưa chở",fmtN(unDeliv),"Chưa chở hoặc đang chở",unDeliv?"warn":"")+
- card("Khách còn nợ",fmtMoney(custDebt),"Từ phiếu xuất đã duyệt",custDebt?"danger":"")+
- card("Còn nợ nhà cung cấp",fmtMoney(nccDebt),"Từ phiếu nhập đã duyệt","")+
  card("Đơn hàng chờ xác nhận",fmtN(pendOrders),"Đơn ở trạng thái nháp",pendOrders?"warn":"")+
  card("Báo giá chờ phản hồi",fmtN(pendQuotes),"Nháp / đã gửi khách",pendQuotes?"warn":"")+
  "</div>"+
