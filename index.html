@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-13">
+<meta name="app-build" content="2026.12.01-14">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -417,7 +417,7 @@ function stockOf(whId,pid){return stockMap()[whId+"|"+pid]||0}
 function txTotal(t){return t.lines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0)}
 function docTotal(d){return d.lines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0)-(Number(d.discount)||0)}
 /* debts from approved vouchers + payments */
-function linkedTxIdSet(){const st=new Set();DB.docs.forEach(dc=>{if(dc.kind!=="order")return;(dc.exportTxIds||[]).forEach(x=>st.add(x));if(dc.exportTxId)st.add(dc.exportTxId)});return st}
+function linkedTxIdSet(){const st=new Set();DB.docs.forEach(dc=>{if(dc.kind!=="order")return;(dc.exportTxIds||[]).forEach(x=>st.add(x));if(dc.exportTxId)st.add(dc.exportTxId)});DB.txs.forEach(t=>{if(t.docId&&DB.docs.some(dc=>dc.id===t.docId&&dc.kind==="order"))st.add(t.id)});return st}
 function invoiceHasActiveOrder(inv){let cur=inv,guard=0;while(cur&&cur.sourceId&&guard<10){cur=DB.docs.find(x=>x.id===cur.sourceId);if(!cur)break;if(cur.kind==="order"&&["confirmed","fulfilled"].includes(cur.status))return true;guard++}return false}
 function partnerDebt(pid){let receivable=0,payable=0;const linked=linkedTxIdSet();
  DB.txs.forEach(t=>{if(t.status!=="approved"||t.partnerId!==pid)return;const tot=txTotal(t),paid=Number(t.paidAmount)||0;
@@ -1237,7 +1237,7 @@ function bulkDeleteDocs(){const list=[...docSel].map(id=>DB.docs.find(d=>d.id===
  if(nTx)msg+=" Kèm theo: "+nTx+" phiếu xuất kho sẽ bị hủy (hoàn hàng về tồn, gỡ công nợ).";
  if(nInv)msg+=" "+nInv+" hóa đơn đã xuất từ các đơn này cũng bị hủy.";
  askConfirm("Xóa nhiều đơn hàng",msg,()=>{list.forEach(d=>cascadeDeleteDoc(d));docSel.clear();save();render();toast("Đã xóa "+list.length+" đơn hàng")})}
-function deleteDoc(id){const d=DB.docs.find(x=>x.id===id);askConfirm("Xóa chứng từ","Xóa "+d.code+"?",()=>{tomb(id);DB.docs=DB.docs.filter(x=>x.id!==id);logAct("Xóa chứng từ",d.code);save();render()})}
+function deleteDoc(id){const d=DB.docs.find(x=>x.id===id);if(d&&d.kind==="order"){deleteOrderSafe(id);return}askConfirm("Xóa chứng từ","Xóa "+d.code+"?",()=>{tomb(id);DB.docs=DB.docs.filter(x=>x.id!==id);logAct("Xóa chứng từ",d.code);save();render()})}
 function orderEditState(d){
  if(!d||d.kind!=="order")return{ok:false,reason:""};
  if(d.status==="cancelled")return{ok:false,reason:"Đơn đã hủy, không sửa được."};
@@ -1416,7 +1416,7 @@ function doCreateExports(d,dateStr){
    for(const w of DB.warehouses){if(need<=0)break;const key=w.id+"|"+l.productId;const avail=Number(sm[key]||0)-(used[key]||0);if(avail<=0)continue;const take=Math.min(avail,need);(byWh[w.id]=byWh[w.id]||[]).push({productId:l.productId,qty:take,unit:l.unit,price:l.price});used[key]=(used[key]||0)+take;need-=take}
    if(need>0){toast("Không đủ hàng cho "+(prodById(l.productId)?.name||"")+" — tổng kho còn thiếu "+fmtN(need)+".",true);return}}
   const codes=[];d.exportTxIds=[];
-  Object.keys(byWh).forEach(whId=>{const tx={id:uid(),code:nextCode("PX"),type:"export",status:"approved",date:dateStr,warehouseId:whId,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"delivered",deliveredAt:dateStr,vehicle:"",driver:"",deliveryNote:"",lines:byWh[whId]};DB.txs.unshift(tx);codes.push(tx.code);d.exportTxIds.push(tx.id)});
+  Object.keys(byWh).forEach(whId=>{const tx={id:uid(),code:nextCode("PX"),type:"export",docId:d.id,status:"approved",date:dateStr,warehouseId:whId,toWarehouseId:"",partnerId:d.partnerId,note:"Xuất theo đơn "+d.code,paidAmount:0,deliveryStatus:"delivered",deliveredAt:dateStr,vehicle:"",driver:"",deliveryNote:"",lines:byWh[whId]};DB.txs.unshift(tx);codes.push(tx.code);d.exportTxIds.push(tx.id)});
   d.exportTxId=d.exportTxIds[0]||"";
   if(d.status==="confirmed"||d.status==="draft"){d.statusBeforeExport=d.status;d.status="fulfilled"}
   logAct("Xuất kho từ đơn hàng",d.code+" → "+codes.join(", "));save();closeModal();render();toast("Đã xuất kho "+codes.join(", ")+" — trừ tồn ngay và đã giao hàng.")}
