@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-10">
+<meta name="app-build" content="2026.12.01-11">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -417,12 +417,15 @@ function stockOf(whId,pid){return stockMap()[whId+"|"+pid]||0}
 function txTotal(t){return t.lines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0)}
 function docTotal(d){return d.lines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0)-(Number(d.discount)||0)}
 /* debts from approved vouchers + payments */
-function partnerDebt(pid){let debt=0; // >0 partner owes us (customer), <0 we owe partner (supplier shown separately)
- let receivable=0,payable=0;
+function linkedTxIdSet(){const st=new Set();DB.docs.forEach(dc=>{if(dc.kind!=="order")return;(dc.exportTxIds||[]).forEach(x=>st.add(x));if(dc.exportTxId)st.add(dc.exportTxId)});return st}
+function invoiceHasActiveOrder(inv){let cur=inv,guard=0;while(cur&&cur.sourceId&&guard<10){cur=DB.docs.find(x=>x.id===cur.sourceId);if(!cur)break;if(cur.kind==="order"&&["confirmed","fulfilled"].includes(cur.status))return true;guard++}return false}
+function partnerDebt(pid){let receivable=0,payable=0;const linked=linkedTxIdSet();
  DB.txs.forEach(t=>{if(t.status!=="approved"||t.partnerId!==pid)return;const tot=txTotal(t),paid=Number(t.paidAmount)||0;
-  if(t.type==="export")receivable+=tot-paid; if(t.type==="import")payable+=tot-paid; if(t.type==="return")receivable-=(tot-paid)});
+  if(t.type==="export"){if(!linked.has(t.id))receivable+=tot-paid} if(t.type==="import")payable+=tot-paid; if(t.type==="return")receivable-=(tot-paid)});
  DB.payments.forEach(pm=>{if(pm.partnerId!==pid)return;if(pm.kind==="receipt")receivable-=Number(pm.amount)||0;else payable-=Number(pm.amount)||0});
- DB.docs.forEach(dc=>{if(dc.partnerId!==pid||!Array.isArray(dc.payments))return;dc.payments.forEach(p=>{receivable-=Number(p.amount)||0})});
+ DB.docs.forEach(dc=>{if(dc.partnerId!==pid)return;const activeOrder=dc.kind==="order"&&["confirmed","fulfilled"].includes(dc.status);
+  if(activeOrder){receivable+=docTotal(dc)-docPaid(dc);return}
+  if(Array.isArray(dc.payments))dc.payments.forEach(p=>{receivable-=Number(p.amount)||0})});
  (DB.debtAdjustments||[]).forEach(a=>{if(a.partnerId!==pid)return;if(a.side==="payable")payable+=Number(a.delta)||0;else receivable+=Number(a.delta)||0});
  return{receivable,payable}}
 /* ================= Session / view state ================= */
@@ -493,7 +496,7 @@ function buildNav(){$("#mainNav").innerHTML=NAV.map(g=>'<div class="nav-group"><
  g.items.map(i=>'<button class="nav-item'+(VIEW===i[0]||(VIEW==="debtDetail"&&i[0]==="debts")?" active":"")+'" data-nav="'+i[0]+'">'+icon(i[2],i[3])+"<span>"+esc(i[1])+"</span></button>").join("")+"</div>").join("");
  $$("#mainNav [data-nav]").forEach(b=>b.addEventListener("click",()=>{go(b.dataset.nav)}))}
 function go(view,param){VIEW=view;VIEWPARAM=param||null;setPage("main",1);buildNav();$("#crumb").textContent=NAV_LABEL[view]||"";
- $("#sidebar").classList.remove("open");$("#overlay").hidden=true;render();window.scrollTo(0,0)}
+ $("#sidebar").classList.remove("open");$("#overlay").hidden=true;render();try{window.__kbbPullNow&&window.__kbbPullNow()}catch(e){}window.scrollTo(0,0)}
 function render(){const r=$("#viewRoot");const fn={dashboard:vDashboard,products:vProducts,warehouses:vWarehouses,partners:vPartners,
  orders:vOrders,createorder:vCreateOrder,quotes:r=>vOrders(r,"quote"),invoices:vInvoices,cashflow:vCashflow,revenue:vRevenue,import:vTxList,export:vTxList,returns:vTxList,xlimport:vXlImport,transfer:vTxList,vouchers:vVouchers,delivery:vDelivery,stock:vStock,stocktake:vStocktake,
  debts:vDebts,debtDetail:vDebtDetail,report:vReport,history:vHistory,templates:vTemplates,admin:vAdmin,settings:vSettings}[VIEW];
@@ -1173,7 +1176,8 @@ function docBadge(d){const s=DOC_STATUS[d.kind][d.status]||[d.status,"b-gray"];r
 /* ---- Thanh toán nhiều lần cho đơn hàng / hóa đơn: mỗi chứng từ có d.payments = [{id,date,amount,method,note}] ---- */
 function docPayOwner(d){let cur=d,guard=0;while(cur&&cur.sourceId&&guard<10){const src=DB.docs.find(x=>x.id===cur.sourceId);if(!src)break;cur=src;guard++}return cur||d}
 function docPayments(d){const o=docPayOwner(d);return Array.isArray(o.payments)?o.payments:[]}
-function docPaid(d){return docPayments(d).reduce((s,p)=>s+(Number(p.amount)||0),0)}
+function docPaid(d){const o=docPayOwner(d);let s=(Array.isArray(o.payments)?o.payments:[]).reduce((a,p)=>a+(Number(p.amount)||0),0);
+ orderLinkedTxs(o).forEach(t=>{if(t.status==="approved")s+=Number(t.paidAmount)||0});return s}
 function docPayStatus(d){if(d.status==="cancelled")return null;const tot=docTotal(d),paid=docPaid(d);
  if(tot<=0)return["Đã trả đủ","b-green"];
  if(paid<=0)return["Chưa trả","b-red"];
@@ -1297,7 +1301,7 @@ function saveDocForm(kind,d,withInvoice){const{lines,bad}=collectLines();
  if(d){let extra="";if(kind==="order"){const es2=orderEditState(d);if(!es2.ok){toast(es2.reason,true);return}if(es2.draftExports&&es2.draftExports.length){const codes=es2.draftExports.map(t=>t.code).join(", ");DB.txs=DB.txs.filter(t=>!es2.draftExports.includes(t));d.exportTxId="";d.exportTxIds=[];if(d.status==="fulfilled"){d.status=d.statusBeforeExport||"confirmed";delete d.statusBeforeExport}extra=" Đã xóa phiếu xuất nháp "+codes+" — tạo lại phiếu xuất theo đơn mới."}}
  Object.assign(d,data);logAct("Sửa chứng từ",d.code);save();closeModal();render();toast("Đã lưu "+d.code+extra)}
  else{const code=nextCode(kind==="quote"?"BG":kind==="order"?"DH":"HD");
-  const nd=Object.assign({id:uid(),code,kind,status:"draft",sourceId:"",exportTxId:""},data);
+  const nd=Object.assign({id:uid(),code,kind,status:kind==="order"?"confirmed":"draft",sourceId:"",exportTxId:""},data);
   if(kind==="order"&&docQuoteSource){const q=DB.docs.find(x=>x.id===docQuoteSource);
    if(q&&["draft","sent","accepted"].includes(q.status)){nd.sourceId=q.id;q.status="converted";logAct("Chuyển báo giá thành đơn hàng",q.code+" → "+code)}
    else if(q){toast("Báo giá đã được chuyển hoặc đã đóng, không dùng lại được.",true);return}}
@@ -1314,7 +1318,7 @@ function convertDoc(id,target){const src=DB.docs.find(x=>x.id===id);if(!src)retu
  if(target==="order"){if(src.kind!=="quote")return null;
   if(!["draft","sent","accepted"].includes(src.status)){toast("Báo giá không còn mở để chuyển thành đơn hàng.",true);return null}
   const ov=findOverStock(src.lines,"total");if(ov){toast("Chưa chuyển được: "+ov.p.name+" chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+" trong kho, báo giá cần "+fmtN(ov.need)+".",true);return null}
-  const o={id:uid(),code:nextCode("DH"),kind:"order",status:"draft",date:todayStr(),partnerId:src.partnerId,discount:src.discount||0,note:src.note||"",validUntil:"",sourceId:src.id,exportTxId:"",lines:src.lines.map(l=>Object.assign({},l))};
+  const o={id:uid(),code:nextCode("DH"),kind:"order",status:"confirmed",date:todayStr(),partnerId:src.partnerId,discount:src.discount||0,note:src.note||"",validUntil:"",sourceId:src.id,exportTxId:"",lines:src.lines.map(l=>Object.assign({},l))};
   src.status="converted";DB.docs.unshift(o);logAct("Chuyển báo giá thành đơn hàng",src.code+" → "+o.code);save();return o}
  if(target==="quote"){const q={id:uid(),code:nextCode("BG"),kind:"quote",status:"draft",date:todayStr(),partnerId:src.partnerId,discount:src.discount||0,note:src.note||"",validUntil:"",sourceId:src.id,exportTxId:"",lines:src.lines.map(l=>Object.assign({},l))};
   DB.docs.unshift(q);logAct("Lập báo giá từ đơn hàng",src.code+" → "+q.code);save();return q}
@@ -1439,13 +1443,16 @@ function bindDebtPeriod(){const s=$("#debtPresetSel");if(s)s.addEventListener("c
  const f=$("#debtFromInp"),t=$("#debtToInp");if(f)f.addEventListener("change",e=>{debtFrom=e.target.value;render()});if(t)t.addEventListener("change",e=>{debtTo=e.target.value;render()})}
 function fmtDT(e){if(e.at){const d=new Date(e.at);if(!isNaN(d))return fmtDate(e.date)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}return fmtDate(e.date)}
 /* Sổ cái công nợ của 1 khách: mọi phát sinh từ phiếu đã duyệt, phiếu thu/chi và điều chỉnh, kèm số dư sau từng giao dịch */
-function debtEvents(pid){const evs=[];
+function debtEvents(pid){const evs=[];const linked=linkedTxIdSet();
  DB.txs.forEach(t=>{if(t.partnerId!==pid||t.status!=="approved")return;const tot=txTotal(t),paid=Number(t.paidAmount)||0;
-  if(t.type==="export"){evs.push({date:t.date,at:"",code:t.code,kind:"order",label:"Đơn hàng",reason:"Bán hàng — phiếu xuất "+t.code,side:"receivable",delta:tot});
-   if(paid>0)evs.push({date:t.date,at:"",code:t.code,kind:"receipt",label:"Phiếu thu",reason:"Thanh toán ngay khi lập phiếu xuất",side:"receivable",delta:-paid})}
+  if(t.type==="export"){if(linked.has(t.id)){if(paid>0)evs.push({date:t.date,at:"",code:t.code,kind:"receipt",label:"Phiếu thu",reason:"Thanh toán ngay khi xuất kho — phiếu "+t.code,side:"receivable",delta:-paid})}
+   else{evs.push({date:t.date,at:"",code:t.code,kind:"order",label:"Đơn hàng",reason:"Bán hàng — phiếu xuất "+t.code,side:"receivable",delta:tot});
+   if(paid>0)evs.push({date:t.date,at:"",code:t.code,kind:"receipt",label:"Phiếu thu",reason:"Thanh toán ngay khi lập phiếu xuất",side:"receivable",delta:-paid})}}
   else if(t.type==="import"){evs.push({date:t.date,at:"",code:t.code,kind:"import",label:"Phiếu nhập",reason:"Mua hàng — phiếu nhập "+t.code,side:"payable",delta:tot});
    if(paid>0)evs.push({date:t.date,at:"",code:t.code,kind:"payment",label:"Phiếu chi",reason:"Thanh toán ngay khi lập phiếu nhập",side:"payable",delta:-paid})}
   else if(t.type==="return"){evs.push({date:t.date,at:"",code:t.code,kind:"return",label:"Trả hàng",reason:"Khách trả hàng — phiếu "+t.code+(paid>0?" · đã hoàn tiền mặt "+fmtMoney(paid):" · trừ vào công nợ"),side:"receivable",delta:-(tot-paid)})}});
+ DB.docs.forEach(dc=>{if(dc.partnerId!==pid)return;
+  if(dc.kind==="order"&&["confirmed","fulfilled"].includes(dc.status))evs.push({date:dc.date,at:"",code:dc.code,kind:"order",label:"Đơn hàng",reason:"Đơn hàng "+dc.code,side:"receivable",delta:docTotal(dc)})});
  DB.payments.forEach(pm=>{if(pm.partnerId!==pid)return;const amt=Number(pm.amount)||0;
   if(pm.kind==="receipt")evs.push({date:pm.date,at:pm.at||"",code:pm.code||"",kind:"receipt",label:"Phiếu thu",reason:pm.note||"Thu tiền khách trả",side:"receivable",delta:-amt});
   else evs.push({date:pm.date,at:pm.at||"",code:pm.code||"",kind:"payment",label:"Phiếu chi",reason:pm.note||"Chi trả nhà cung cấp",side:"payable",delta:-amt})});
@@ -1651,7 +1658,32 @@ function printPayTable(d){const pays=docPayments(d).slice().sort((a,b)=>String(a
  return '<div style="margin-top:10px"><b>Lịch sử thanh toán</b> ('+pays.length+' lần)</div><table style="margin-top:4px"><thead><tr><th style="width:90px">Ngày trả</th><th style="width:130px">Số tiền (đ)</th><th>Hình thức</th><th>Ghi chú</th></tr></thead><tbody>'+
  pays.map(p=>'<tr><td class="c">'+fmtDate(p.date)+'</td><td class="r">'+fmtM(p.amount)+'</td><td>'+esc(payMethodLabel(p.method))+"</td><td>"+esc(p.note||"")+"</td></tr>").join("")+"</tbody></table>"}
 let docPaper={}; // per-doc A4/A5 choice
+function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const paper=docPaper[id]||"A4";
+ const title=isInv?"HÓA ĐƠN BÁN HÀNG":"ĐƠN ĐẶT HÀNG";
+ const p=partnerById(d.partnerId);const tot=docTotal(d);const paid=docPaid(d);
+ const qtySum=(d.lines||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);
+ let docNet=0;
+ if(d.kind==="order")docNet=["confirmed","fulfilled"].includes(d.status)?tot-paid:0;
+ else if(invoiceHasActiveOrder(d)){const o=docPayOwner(d);docNet=docTotal(o)-docPaid(o)}
+ else docNet=d.status==="issued"?tot-paid:0;
+ const totalDebt=p?partnerDebt(p.id).receivable:Math.max(0,tot-paid);
+ const oldDebt=Math.max(0,totalDebt-docNet);
+ const rows=(d.lines||[]).map((l,i)=>{const pr=prodById(l.productId);return '<tr><td class="c">'+(i+1)+'</td><td><b>'+esc(pr?pr.name:"")+'</b>'+(pr&&pr.code?'<div style="font-size:11px;color:#555">SKU: '+esc(pr.code)+'</div>':"")+'</td><td class="c">'+fmtN(l.qty)+'</td><td class="r">'+fmtM(l.price)+' đ</td><td class="r">'+fmtM(l.qty*l.price)+' đ</td></tr>'}).join("");
+ $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:1.2cm}</style><div class="sheet sapo">'
+ +'<h2 style="text-align:center;margin:0 0 4px">'+title+'</h2>'
+ +'<div class="sub" style="text-align:center">Số: '+esc(d.code)+' &nbsp;·&nbsp; Ngày: '+fmtDate(d.date)+'</div>'
+ +'<div style="margin:10px 0 8px;line-height:1.7">Tên KH: <b>'+esc(p?p.name:"Khách lẻ")+'</b><br>SĐT: '+esc(p?(p.phone||""):"")+'<br>Đ/c giao hàng: '+esc(p?(p.address||""):"")+'<br>Ngày đặt hàng: '+fmtDate(d.date)+'</div>'
+ +'<table><thead><tr><th style="width:40px">STT</th><th>Sản phẩm</th><th style="width:70px">SL</th><th style="width:110px">Đơn giá</th><th style="width:120px">Thành tiền</th></tr></thead><tbody>'+rows
+ +'<tr><td colspan="2" style="border:none"></td><td class="c" style="border-top:2px solid #000"><b>'+fmtN(qtySum)+'</b></td><td colspan="2" style="border:none"></td></tr></tbody></table>'
+ +((d.discount||0)>0?'<div style="text-align:right;margin-top:6px">Chiết khấu: <b>-'+fmtM(d.discount)+' đ</b></div>':"")
+ +'<div style="text-align:right;margin-top:8px;line-height:1.8">Tổng cộng: <b>'+fmtM(tot)+' đ</b><br>Nợ cũ: <b>'+fmtM(oldDebt)+' đ</b><br>Khách đã thanh toán: <b>'+fmtM(paid)+' đ</b><br><span style="font-size:15px">Tổng nợ: <b>'+fmtM(Math.max(0,oldDebt+tot-paid))+' đ</b></span></div>'
+ +(isInv?'<div style="font-style:italic;margin-top:6px;font-size:12px">Hóa đơn nội bộ — không dùng để kê khai thuế.</div>':"")
+ +signs2HTML("Người mua hàng","Người bán hàng")
+ +'</div>'
+ +'<div class="print-controls" style="text-align:center;margin-top:10px;font-family:Inter,sans-serif;font-size:12px">Khổ giấy: <button onclick="setDocPaper(\''+id+'\',\'A5\')">A5</button> <button onclick="setDocPaper(\''+id+'\',\'A4\')">A4</button> — chọn xong bấm In của trình duyệt (Ctrl+P) hoặc nút In bên dưới. <button onclick="doPrint()">In ngay</button></div>';
+ toast("Đã mở bản in "+d.code+" (khổ "+paper+"). Bấm Ctrl+P hoặc nút In ngay trong bản in nếu chưa thấy hộp thoại in.");doPrint()}
 function printDoc(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
+ if(d.kind==="order"||d.kind==="invoice"){printDocSapo(d);return}
  const isInv=d.kind==="invoice";const isOrder=d.kind==="order";const paper=docPaper[id]||(isInv?"A5":"A4");
  const title=d.kind==="quote"?"Báo giá":d.kind==="order"?"Đơn đặt hàng":"Hóa đơn bán hàng (nội bộ)";
  const tot=docTotal(d);const qtySum=(d.lines||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);
@@ -2446,6 +2478,7 @@ document.addEventListener('dblclick',function(e){e.preventDefault()});
  var API="https://script.google.com/macros/s/AKfycbwRe3uuL-X2M1bXpqUtLzscmQiJpRTIt4GXRnI6E5x6xkcilSo1Ps5ON2WfCwiGMowb/exec";
  var V=0, pushing=false, timer=null, started=false;
  window.__kbbSchedulePush=function(){ clearTimeout(timer); timer=setTimeout(push,1200); };
+ window.__kbbPullNow=pull;
  function lbl(txt){ try{ var b=document.querySelector('.buildLbl'); if(!b) return; var s=document.getElementById('syncLbl'); if(!s){ s=document.createElement('div'); s.id='syncLbl'; s.className='buildLbl'; b.parentNode.insertBefore(s,b.nextSibling); } s.textContent=txt; }catch(e){} }
  function snap(){ try{ return JSON.stringify(DB); }catch(e){ return ''; } }
  function mergeColl(la, ra){
