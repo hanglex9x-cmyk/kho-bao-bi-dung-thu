@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.01-15">
+<meta name="app-build" content="2026.12.01-16">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -425,6 +425,7 @@ function partnerDebt(pid){let receivable=0,payable=0;const linked=linkedTxIdSet(
  DB.payments.forEach(pm=>{if(pm.partnerId!==pid)return;if(pm.kind==="receipt")receivable-=Number(pm.amount)||0;else payable-=Number(pm.amount)||0});
  DB.docs.forEach(dc=>{if(dc.partnerId!==pid)return;const activeOrder=dc.kind==="order"&&["confirmed","fulfilled"].includes(dc.status);
   if(activeOrder){receivable+=docTotal(dc)-docPaid(dc);return}
+  if(dc.kind==="invoice"&&dc.status==="issued"&&!invoiceHasActiveOrder(dc)){const ownP=(dc.payments||[]).reduce((a,p)=>a+(Number(p.amount)||0),0);receivable+=docTotal(dc)-ownP;return}
   if(Array.isArray(dc.payments))dc.payments.forEach(p=>{receivable-=Number(p.amount)||0})});
  (DB.debtAdjustments||[]).forEach(a=>{if(a.partnerId!==pid)return;if(a.side==="payable")payable+=Number(a.delta)||0;else receivable+=Number(a.delta)||0});
  return{receivable,payable}}
@@ -1452,7 +1453,8 @@ function debtEvents(pid){const evs=[];const linked=linkedTxIdSet();
    if(paid>0)evs.push({date:t.date,at:"",code:t.code,kind:"payment",label:"Phiếu chi",reason:"Thanh toán ngay khi lập phiếu nhập",side:"payable",delta:-paid})}
   else if(t.type==="return"){evs.push({date:t.date,at:"",code:t.code,kind:"return",label:"Trả hàng",reason:"Khách trả hàng — phiếu "+t.code+(paid>0?" · đã hoàn tiền mặt "+fmtMoney(paid):" · trừ vào công nợ"),side:"receivable",delta:-(tot-paid)})}});
  DB.docs.forEach(dc=>{if(dc.partnerId!==pid)return;
-  if(dc.kind==="order"&&["confirmed","fulfilled"].includes(dc.status))evs.push({date:dc.date,at:"",code:dc.code,kind:"order",label:"Đơn hàng",reason:"Đơn hàng "+dc.code,side:"receivable",delta:docTotal(dc)})});
+  if(dc.kind==="order"&&["confirmed","fulfilled"].includes(dc.status))evs.push({date:dc.date,at:"",code:dc.code,kind:"order",label:"Đơn hàng",reason:"Đơn hàng "+dc.code,side:"receivable",delta:docTotal(dc)});
+  if(dc.kind==="invoice"&&dc.status==="issued"&&!invoiceHasActiveOrder(dc))evs.push({date:dc.date,at:dc.createdAt||"",code:dc.code,kind:"order",label:"Hóa đơn",reason:"Hóa đơn "+dc.code,side:"receivable",delta:docTotal(dc)})});
  DB.payments.forEach(pm=>{if(pm.partnerId!==pid)return;const amt=Number(pm.amount)||0;
   if(pm.kind==="receipt")evs.push({date:pm.date,at:pm.at||"",code:pm.code||"",kind:"receipt",label:"Phiếu thu",reason:pm.note||"Thu tiền khách trả",side:"receivable",delta:-amt});
   else evs.push({date:pm.date,at:pm.at||"",code:pm.code||"",kind:"payment",label:"Phiếu chi",reason:pm.note||"Chi trả nhà cung cấp",side:"payable",delta:-amt})});
