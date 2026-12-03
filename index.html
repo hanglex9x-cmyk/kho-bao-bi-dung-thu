@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.03-02">
+<meta name="app-build" content="2026.12.03-03">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1483,7 +1483,7 @@ function saveDocForm(kind,d,withInvoice){const{lines,bad}=collectLines();
 /* Khách lẻ: tự ghi 1 lần thu tiền mặt bằng đúng số còn lại để đơn không sinh công nợ.
    Sửa đơn: tính lại khoản tự ghi; đổi sang khách có tên thì bỏ khoản tự ghi để theo dõi nợ bình thường. */
 function settleWalkIn(d,on){const o=docPayOwner(d);if(!Array.isArray(o.payments))o.payments=[];
- o.payments=o.payments.filter(p=>p.auto!=="walkin");
+ o.payments=o.payments.filter(p=>{if(p.auto==="walkin"){tomb(p.id);return false}return true});
  if(!on)return;const rem=Math.round((docTotal(d)-docPaid(d))*100)/100;
  if(rem>0)o.payments.push({id:uid(),date:d.date||todayStr(),amount:rem,method:"cash",note:"Khách lẻ — trả tiền ngay",auto:"walkin"})}
 /* conversions */
@@ -1847,7 +1847,7 @@ function vSettings(r){const s=DB.settings;
  '<div class="field"><label>Ngân hàng nhận tiền (VietQR)</label><select id="sf-bankbin">'+bankOptions(s.bankBin)+'</select></div><div class="field"><label>Số tài khoản</label><input id="sf-bankacc" value="'+esc(s.bankAccount||"")+'" placeholder="VD: 12345678901"></div><div class="field full"><label>Tên chủ tài khoản</label><input id="sf-bankname" value="'+esc(s.bankName||"")+'" placeholder="Viết IN HOA không dấu, như trên tài khoản ngân hàng"></div><div class="field full" style="font-size:12.5px;color:var(--muted)">Điền đủ ngân hàng + số tài khoản: khi in <b>hóa đơn A5</b> mà đơn còn nợ, app tự in mã <b>VietQR</b> chứa đúng số tiền cần thanh toán để khách quét trả. Báo giá không hiện mã QR.</div><div class="field full"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:400"><input type="checkbox" id="sf-neg" '+(s.allowNegSell?"checked":"")+' style="margin-top:2px;width:16px;height:16px;flex:0 0 16px"><span><b>Cho phép bán âm tồn</b> — bật lên thì vẫn lập đơn / xuất kho / duyệt phiếu được kể cả khi hàng trong kho không đủ (tồn sẽ bị âm và app hiện cảnh báo để nhập bù sau). Tắt = chặn bán quá tồn như mặc định. Cài đặt này đồng bộ cho mọi máy.</span></label></div></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">Lưu cài đặt</button>'+
  '<button class="btn" type="button" onclick="resetTrial()">Đặt lại dữ liệu</button></div>'+
  '<p style="font-size:12.5px;color:var(--muted)">“Đặt lại dữ liệu” (chỉ Quản trị viên) xóa toàn bộ phiếu, đơn hàng, công nợ trên MỌI máy đang đồng bộ — chỉ dùng khi muốn bắt đầu lại từ đầu.</p></form></div></div>';
- $("#setForm").addEventListener("submit",e=>{e.preventDefault();DB.settings={company:$("#sf-company").value.trim(),address:$("#sf-addr").value.trim(),phone:$("#sf-phone").value.trim(),tax:$("#sf-tax").value.trim(),bankBin:$("#sf-bankbin").value,bankAccount:$("#sf-bankacc").value.trim(),bankName:$("#sf-bankname").value.trim(),allowNegSell:$("#sf-neg").checked};save();toast("Đã lưu cài đặt.")})}
+ $("#setForm").addEventListener("submit",e=>{e.preventDefault();DB.settings={company:$("#sf-company").value.trim(),address:$("#sf-addr").value.trim(),phone:$("#sf-phone").value.trim(),tax:$("#sf-tax").value.trim(),bankBin:$("#sf-bankbin").value,bankAccount:$("#sf-bankacc").value.trim(),bankName:$("#sf-bankname").value.trim(),allowNegSell:$("#sf-neg").checked};DB.settingsAt=new Date().toISOString();save();toast("Đã lưu cài đặt.")})}
 function resetTrial(){if(!SESSION||SESSION.role!=="admin"){toast("Chỉ tài khoản Quản trị viên mới đặt lại được dữ liệu.",true);return}
  askConfirm("Đặt lại toàn bộ dữ liệu","Đặt lại sẽ XÓA SẠCH phiếu, đơn hàng, công nợ trên MỌI máy đang đồng bộ và không khôi phục được. Chỉ dùng khi muốn bắt đầu lại từ đầu. Tiếp tục?",()=>{
  askConfirm("Xác nhận lần cuối","Chắc chắn xóa sạch toàn bộ dữ liệu thật của shop?",()=>{const theme=DB.theme,ep=(Number(DB.epoch)||0)+1;DB=blankDB();DB.theme=theme;DB.epoch=ep;save();render();toast("Đã đặt lại dữ liệu — áp dụng cho mọi máy khi đồng bộ.")})})}
@@ -2809,7 +2809,7 @@ document.addEventListener('dblclick',function(e){e.preventDefault()});
    if(remote.productEdits&&typeof remote.productEdits==='object'){ local.productEdits=Object.assign({}, local.productEdits||{}, remote.productEdits); }
    if(Array.isArray(remote.warehouses)&&remote.warehouses.length) local.warehouses=remote.warehouses.filter(function(w){ return !(w&&w.id&&tombs[w.id]); });
    if(remote.seq){ local.seq=local.seq||{}; Object.keys(remote.seq).forEach(function(k){ local.seq[k]=Math.max(Number(local.seq[k])||0, Number(remote.seq[k])||0); }); }
-   if(remote.settings) local.settings=Object.assign({}, local.settings||{}, remote.settings);
+   if(remote.settings){ var lsa=String(local.settingsAt||''), rsa=String(remote.settingsAt||''); if(rsa>=lsa){ local.settings=Object.assign({}, local.settings||{}, remote.settings); if(rsa) local.settingsAt=rsa; } }
    ['debtsSeeded','debtsSeededNcc','partnersSeeded','catalogVer'].forEach(function(k){ if(remote[k]) local[k]=remote[k]; });
    return local;
  }
