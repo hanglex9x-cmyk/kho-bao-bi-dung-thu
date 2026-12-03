@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.03-17">
+<meta name="app-build" content="2026.12.03-18">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1363,6 +1363,7 @@ function vOrders(r,lockKind){
  let delivCounts=null;
  if(kind==="order"){delivCounts={all:rows.length,noexport:0,pending:0,shipping:0,delivered:0};rows.forEach(d=>{const od=orderDelivery(d);if(od)delivCounts[od.k]++});
   if(ordDelivFilter)rows=rows.filter(d=>{const od=orderDelivery(d);return od&&od.k===ordDelivFilter})}
+ rows.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.code||"").localeCompare(String(b.code||"")));
  const pg=paginate("doc",rows,15);
  if(kind==="order"){docSel=new Set([...docSel].filter(id=>rows.some(d=>d.id===id)));docPageIds=pg.pageRows.map(d=>d.id)}
  const statuses=Object.keys(DOC_STATUS[kind]);
@@ -1381,7 +1382,7 @@ function vOrders(r,lockKind){
 function salesSetTab(t){salesTab=t;docStatusFilter="";ordDelivFilter="";setPage("doc",1);render()}
 function docPage(p){setPage("doc",p);render()}
 function exportDocsCSV(kind){const rows=[["Số","Ngày","Khách hàng","Tổng tiền","Trạng thái"]];
- DB.docs.filter(d=>d.kind===kind).forEach(d=>rows.push([d.code,fmtDate(d.date),partnerById(d.partnerId)?.name||"Khách lẻ",docTotal(d),(DOC_STATUS[kind][d.status]||[])[0]||d.status]));
+ DB.docs.filter(d=>d.kind===kind).slice().sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.code||"").localeCompare(String(b.code||""))).forEach(d=>rows.push([d.code,fmtDate(d.date),partnerById(d.partnerId)?.name||"Khách lẻ",docTotal(d),(DOC_STATUS[kind][d.status]||[])[0]||d.status]));
  downloadCSV((kind==="order"?"don-hang":"bao-gia")+".csv",rows)}
 function toggleDocSel(id,on){if(on)docSel.add(id);else docSel.delete(id);render()}
 function toggleDocSelAll(cb){docPageIds.forEach(id=>{if(cb.checked)docSel.add(id);else docSel.delete(id)});render()}
@@ -2627,6 +2628,7 @@ function vInvoices(r){
  const all=DB.docs.filter(d=>d.kind==="invoice");
  const nCancel=all.filter(d=>d.status==="cancelled").length;
  const rows=all.filter(d=>{if(!invShowCancelled&&d.status==="cancelled")return false;if(!invQ)return true;const q=fold(invQ);const src=DB.docs.find(x=>x.id===d.sourceId);return fold(d.code).includes(q)||fold(partnerById(d.partnerId)?.name||"").includes(q)||fold(src?.code||"").includes(q)});
+ rows.sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))||String(a.code||"").localeCompare(String(b.code||"")));
  const tot=all.filter(d=>d.status!=="cancelled").reduce((s,d)=>s+docTotal(d),0);
  const paid=all.filter(d=>d.status!=="cancelled").reduce((s,d)=>s+Math.min(docTotal(d),docPaid(d)),0);
  const candidates=DB.docs.filter(d=>d.kind==="order"&&d.status!=="cancelled"&&!DB.docs.some(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status!=="cancelled"));
