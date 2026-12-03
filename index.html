@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.02-02">
+<meta name="app-build" content="2026.12.03-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -928,7 +928,7 @@ function saveTxForm(kind,t){const{lines,bad}=collectLines();
  if(kind==="export"||kind==="transfer"){const ov=findOverStock(lines,"wh",whId);if(ov&&!allowNeg()){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", phiếu cần "+fmtN(ov.need)+". Hãy giảm số lượng hoặc nhập thêm hàng trước.",true);return}}
  const total=lines.reduce((s,l)=>s+l.qty*l.price,0);
  if(data.paidAmount>total){toast("Số tiền đã thanh toán vượt tổng tiền phiếu.",true);return}
- if(kind==="export"&&data.paidAmount<total&&!data.partnerId){toast("Phiếu bán chưa thu đủ tiền phải chọn khách hàng để ghi công nợ.",true);return}
+ if(kind==="export"&&!data.partnerId)data.paidAmount=total; /* khách lẻ: trả đủ ngay, không ghi nợ */
  const finishTx=()=>{if(t){Object.assign(t,data);logAct("Sửa phiếu",t.code)}
  else{const code=nextCode(kind==="import"?"PN":kind==="export"?"PX":kind==="return"?"TH":"PC");
   DB.txs.unshift(Object.assign({id:uid(),code,type:kind,status:"draft",deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:""},data));
@@ -1425,7 +1425,7 @@ function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===
  '<div class="fgrid">'+
  '<div class="field"><label>Ngày *</label><input id="docf-date" type="date" value="'+(d?d.date:todayStr())+'" required></div>'+
  (kind==="quote"?'<div class="field"><label>Hiệu lực đến</label><input id="docf-valid" type="date" value="'+(d?d.validUntil||"":"")+'"></div>':"")+
- '<div class="field"><label>Khách hàng</label>'+comboHTML("docf-partner",base?partnerById(base.partnerId)?.name||"":"","Gõ tên khách hàng…","partner")+'<button type="button" class="btn sm" id="addCustBtn" style="margin-top:6px" onclick="document.getElementById(\'newCustWrap\').hidden=false;this.style.display=\'none\';document.getElementById(\'nc-name\').focus()">+ Thêm khách hàng mới</button></div>'+'<div class="field full" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px">'+'<div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div>'+'<div class="fgrid">'+'<div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div>'+'<div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div>'+'<div class="field"><label>Địa chỉ</label><input id="nc-addr"></div>'+'<div class="field"><label>Ghi chú</label><input id="nc-note"></div>'+'</div><div style="margin-top:8px;display:flex;gap:8px">'+'<button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button>'+'<button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button>'+'</div></div></div>'+
+ '<div class="field"><label>Khách hàng</label>'+comboHTML("docf-partner",base?partnerById(base.partnerId)?.name||"":"","Gõ tên khách — để trống = Khách lẻ (trả ngay)","partner")+'<button type="button" class="btn sm" id="addCustBtn" style="margin-top:6px" onclick="document.getElementById(\'newCustWrap\').hidden=false;this.style.display=\'none\';document.getElementById(\'nc-name\').focus()">+ Thêm khách hàng mới</button></div>'+'<div class="field full" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px">'+'<div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div>'+'<div class="fgrid">'+'<div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div>'+'<div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div>'+'<div class="field"><label>Địa chỉ</label><input id="nc-addr"></div>'+'<div class="field"><label>Ghi chú</label><input id="nc-note"></div>'+'</div><div style="margin-top:8px;display:flex;gap:8px">'+'<button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button>'+'<button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button>'+'</div></div></div>'+
  '<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="'+(base?base.discount||0:0)+'"></div>'+
  '<div class="field full"><label>Ghi chú</label><input id="docf-note" value="'+esc(base?(base.note||""):"")+'"></div>'+
  (kind==="order"?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Đơn không được bán quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được. Hàng chưa có tồn thì vào mục <b>Tồn kho</b> nhập tồn đầu trước.</div></div>':"")+
@@ -1460,23 +1460,30 @@ function saveDocForm(kind,d,withInvoice){const{lines,bad}=collectLines();
  const discount=parseAmt($("#docDiscount").value);
  const sub=lines.reduce((s,l)=>s+l.qty*l.price,0);if(discount>sub){toast("Chiết khấu vượt tổng tiền hàng.",true);return}
  if(kind==="order"){const _wEl=$("#coWhSel");const ov=findOverStock(lines,_wEl?"wh":"total",_wEl?_wEl.value:"");if(ov&&!allowNeg()){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", đơn cần "+fmtN(ov.need)+". Hãy giảm số lượng, hoặc nhập hàng / nhập tồn đầu ở mục Tồn kho trước.",true);return}}
- if((kind==="order"||kind==="invoice")&&!partner&&(sub-discount)>(d?docPaid(d):0)){toast("Phiếu bán chưa thu đủ tiền phải chọn khách hàng để ghi công nợ.",true);return}
+ /* không chọn khách = KHÁCH LẺ: coi như trả đủ tiền mặt ngay, không theo dõi công nợ */
+ const walkIn=(kind==="order"||kind==="invoice")&&!partner;
  const data={date:$("#docf-date").value,partnerId:partner?partner.id:"",discount,note:$("#docf-note").value.trim(),lines};if(kind==="order"){const _wEl2=$("#coWhSel");if(_wEl2&&_wEl2.value)data.warehouseId=_wEl2.value}
  if(kind==="quote")data.validUntil=$("#docf-valid").value||"";
  const finishDoc=()=>{
  if(d){let extra="";if(kind==="order"){const es2=orderEditState(d);if(!es2.ok){toast(es2.reason,true);return}if(es2.draftExports&&es2.draftExports.length){const codes=es2.draftExports.map(t=>t.code).join(", ");DB.txs=DB.txs.filter(t=>!es2.draftExports.includes(t));d.exportTxId="";d.exportTxIds=[];if(d.status==="fulfilled"){d.status=d.statusBeforeExport||"confirmed";delete d.statusBeforeExport}extra=" Đã xóa phiếu xuất nháp "+codes+" — tạo lại phiếu xuất theo đơn mới."}}
- Object.assign(d,data);logAct("Sửa chứng từ",d.code);if(kind==="order"){const _iv2=DB.docs.find(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status==="issued");if(_iv2){_iv2.lines=data.lines.map(l=>Object.assign({},l));_iv2.discount=data.discount;_iv2.partnerId=data.partnerId;logAct("Cập nhật hóa đơn theo đơn sửa",_iv2.code+" ← "+d.code);extra+=" Đã cập nhật hóa đơn "+_iv2.code+" theo đơn vừa sửa."}}save();closeModal();render();toast("Đã lưu "+d.code+extra)}
+ Object.assign(d,data);if(kind==="order"||kind==="invoice")settleWalkIn(d,walkIn);logAct("Sửa chứng từ",d.code);if(kind==="order"){const _iv2=DB.docs.find(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status==="issued");if(_iv2){_iv2.lines=data.lines.map(l=>Object.assign({},l));_iv2.discount=data.discount;_iv2.partnerId=data.partnerId;logAct("Cập nhật hóa đơn theo đơn sửa",_iv2.code+" ← "+d.code);extra+=" Đã cập nhật hóa đơn "+_iv2.code+" theo đơn vừa sửa."}}save();closeModal();render();toast("Đã lưu "+d.code+extra)}
  else{const code=nextCode(kind==="quote"?"BG":kind==="order"?"DH":"HD");
   const nd=Object.assign({id:uid(),code,kind,status:kind==="order"?"confirmed":"draft",sourceId:"",exportTxId:""},data);
   if(kind==="order"&&docQuoteSource){const q=DB.docs.find(x=>x.id===docQuoteSource);
    if(q&&["draft","sent","accepted"].includes(q.status)){nd.sourceId=q.id;q.status="converted";logAct("Chuyển báo giá thành đơn hàng",q.code+" → "+code)}
    else if(q){toast("Báo giá đã được chuyển hoặc đã đóng, không dùng lại được.",true);return}}
-  DB.docs.unshift(nd);logAct("Lập "+docKindLabel(kind).toLowerCase(),code);save();closeModal();
+  DB.docs.unshift(nd);if(walkIn)settleWalkIn(nd,true);logAct("Lập "+docKindLabel(kind).toLowerCase(),code+(walkIn?" · Khách lẻ (đã thu đủ)":""));save();closeModal();
   if(withInvoice&&kind==="order"){const inv=convertDoc(nd.id,"invoice");if(inv){render();printDoc(inv.id);return}}
   render();docDetail(nd.id);toast("Đã tạo "+code)}}
  if(kind==="order"||kind==="invoice"){const zp=zeroPriceNames(lines);let invPaid=null;if(d&&kind==="order"){const _iv3=DB.docs.find(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status==="issued");if(_iv3&&docPaid(_iv3)>0)invPaid=_iv3}
   if(zp.length||invPaid){askConfirm(zp.length?"Đơn giá 0 đ":"Hóa đơn đã có thanh toán",(zp.length?"Chứng từ có sản phẩm đang để đơn giá 0 đ: "+zp.join(", ")+". ":"")+(invPaid?"Hóa đơn "+invPaid.code+" của đơn này ĐÃ CÓ thanh toán — sửa đơn sẽ cập nhật lại hóa đơn theo nội dung mới. ":"")+"Bấm Đồng ý để tiếp tục lưu.",finishDoc);return}}
  finishDoc()}
+/* Khách lẻ: tự ghi 1 lần thu tiền mặt bằng đúng số còn lại để đơn không sinh công nợ.
+   Sửa đơn: tính lại khoản tự ghi; đổi sang khách có tên thì bỏ khoản tự ghi để theo dõi nợ bình thường. */
+function settleWalkIn(d,on){const o=docPayOwner(d);if(!Array.isArray(o.payments))o.payments=[];
+ o.payments=o.payments.filter(p=>p.auto!=="walkin");
+ if(!on)return;const rem=Math.round((docTotal(d)-docPaid(d))*100)/100;
+ if(rem>0)o.payments.push({id:uid(),date:d.date||todayStr(),amount:rem,method:"cash",note:"Khách lẻ — trả tiền ngay",auto:"walkin"})}
 /* conversions */
 function convertDoc(id,target){const src=DB.docs.find(x=>x.id===id);if(!src)return null;
  if(target==="invoice"){
@@ -2560,7 +2567,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  +'<aside class="co-side"><div class="card co-sec co-sticky"><div class="co-sec-t">🧾 Thông tin đơn hàng</div>'
  +(openQuotes.length?'<div class="field"><label>Tạo đơn từ báo giá</label><div style="display:flex;gap:8px"><select id="docQuoteSel" style="flex:1;min-width:0"><option value="">— Không chọn báo giá —</option>'+openQuotes.map(q=>'<option value="'+q.id+'">'+esc(q.code+" · "+(partnerById(q.partnerId)?.name||"Khách lẻ")+" · "+fmtMoney(docTotal(q)))+'</option>').join("")+'</select><button type="button" class="btn" id="viewQuoteBtn" disabled>Xem</button></div></div>':"")
  +'<div class="field"><label>Ngày *</label><input id="docf-date" type="date" value="'+todayStr()+'"></div>'
- +'<div class="field"><label>Khách hàng</label>'+comboHTML("docf-partner","","Gõ tên khách hàng…","partner")+'<button type="button" class="btn sm" id="addCustBtn" style="margin-top:6px" onclick="document.getElementById(\'newCustWrap\').hidden=false;this.style.display=\'none\';document.getElementById(\'nc-name\').focus()">+ Thêm khách hàng mới</button></div>'
+ +'<div class="field"><label>Khách hàng</label>'+comboHTML("docf-partner","","Gõ tên khách — để trống = Khách lẻ (trả ngay)","partner")+'<button type="button" class="btn sm" id="addCustBtn" style="margin-top:6px" onclick="document.getElementById(\'newCustWrap\').hidden=false;this.style.display=\'none\';document.getElementById(\'nc-name\').focus()">+ Thêm khách hàng mới</button></div>'
  +'<div class="field" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px"><div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div><div class="fgrid" style="grid-template-columns:1fr"><div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div><div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div><div class="field"><label>Địa chỉ</label><input id="nc-addr"></div><div class="field"><label>Ghi chú</label><input id="nc-note"></div></div><div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button><button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button></div></div></div>'
  +'<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="0"></div>'
  +'<div class="field"><label>Ghi chú đơn</label><input id="docf-note" value=""></div>'
