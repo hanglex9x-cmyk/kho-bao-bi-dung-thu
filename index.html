@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.03-08">
+<meta name="app-build" content="2026.12.03-09">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -152,6 +152,7 @@ tr.line-over td{background:rgba(239,68,68,.07)}
 /* ---------- Print ---------- */
 #printArea{display:none}
 @media print{
+  html,body{margin:0 !important;padding:0 !important}
   body>*{display:none !important}
   body>#printArea{display:block !important}
   #printArea{color:#000;background:#fff;font-size:13px}
@@ -167,16 +168,17 @@ tr.line-over td{background:rgba(239,68,68,.07)}
 .sheet .r{text-align:right}.sheet .c{text-align:center}
 .sheet .signs{display:flex;justify-content:space-between;margin-top:22px;text-align:center;font-size:12px;gap:8px}
 .sheet .signs div{flex:1}.sheet .signs .sp{height:64px}
-.sheet.a5{font-size:14.5px}
-.sheet.a5 .co{font-size:13.5px}
-.sheet.a5 h2{font-size:20px}
-.sheet.a5 .sub{font-size:13.5px}
-.sheet.a5 table{font-size:14.5px}
-.sheet.a5 th,.sheet.a5 td{padding:6px 6px}
-.sheet.a5 td.r{font-weight:700;font-size:15.5px}
-.sheet.a5 .ptotals{font-size:17px;line-height:1.75}
-.sheet.a5 .signs{font-size:13px}
-.sheet.a5 .signs .sp{height:40px}
+.sheet.a5{font-size:16.5px}
+.sheet.a5 .co{font-size:15px}
+.sheet.a5 h2{font-size:23px}
+.sheet.a5 .sub{font-size:15px}
+.sheet.a5 table{font-size:16.5px}
+.sheet.a5 th,.sheet.a5 td{padding:7px 6px}
+.sheet.a5 td.r{font-weight:700;font-size:17.5px}
+.sheet.a5 table td:nth-child(2){font-weight:600}
+.sheet.a5 .ptotals{font-size:19px;line-height:1.75}
+.sheet.a5 .signs{font-size:14.5px}
+.sheet.a5 .signs .sp{height:38px}
 /* Bản in Đơn đặt hàng: tăng cỡ chữ toàn bản, các ô giá to và đậm hơn cho dễ đọc */
 .sheet.big{font-size:14px}
 .sheet.big h2{font-size:20px}
@@ -1861,16 +1863,17 @@ function linesTable(lines){return "<table><thead><tr><th style=\"width:36px\">ST
 function signsHTML(a,b,c){return '<div class="signs"><div><b>'+a+'</b><div class="sp"></div>(Ký, họ tên)</div><div><b>'+b+'</b><div class="sp"></div>(Ký, họ tên)</div><div><b>'+c+'</b><div class="sp"></div>(Ký, họ tên)</div></div>'}
 function signs2HTML(a,b){return '<div class="signs"><div><b>'+a+'</b><div class="sp"></div>(Ký, họ tên)</div><div><b>'+b+'</b><div class="sp"></div>(Ký, họ tên)</div></div>'}
 function doPrint(){try{window.print()}catch(e){toast("Hãy dùng chức năng In của trình duyệt (Ctrl+P) để in chứng từ này.")}}
-function printTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;const tot=txTotal(t);
+function printTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;const tot=txTotal(t);const paper=docPaper[id]||"A4";
  const title=t.type==="import"?"Phiếu nhập kho":t.type==="export"?"Phiếu xuất kho":t.type==="opening"?"Phiếu tồn đầu kỳ":"Phiếu chuyển kho";
- $("#printArea").innerHTML='<style>@page{size:A4 portrait;margin:1.2cm}</style><div class="sheet">'+sheetHead(title,t.code,t.date)+
+ $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:'+(paper==="A5"?"0.6cm":"1.2cm")+'}</style><div class="sheet'+(paper==="A5"?" a5":"")+'">'+sheetHead(title,t.code,t.date)+
  '<div style="margin-bottom:8px">'+(t.type==="transfer"?"Kho đi: <b>"+esc(whById(t.warehouseId)?.name||"")+"</b> → Kho đến: <b>"+esc(whById(t.toWarehouseId)?.name||"")+"</b>":"Kho: <b>"+esc(whById(t.warehouseId)?.name||"")+"</b>")+
  (t.partnerId?" · Khách hàng: <b>"+esc(partnerById(t.partnerId)?.name||"")+"</b>":"")+(t.note?"<br>Ghi chú: "+esc(t.note):"")+"</div>"+
  linesTable(t.lines)+
  '<div style="text-align:right;margin-top:8px">Tổng tiền: <b>'+fmtM(tot)+" đ</b></div>"+
  '<div style="font-style:italic">Bằng chữ: '+esc(moneyWords(tot))+"</div>"+
- signsHTML("Người lập phiếu",t.type==="import"?"Người giao hàng":"Người nhận hàng","Thủ kho")+"</div>";
- doPrint()}
+ signsHTML("Người lập phiếu",t.type==="import"?"Người giao hàng":"Người nhận hàng","Thủ kho")+"</div>"
+ +'<div class="print-controls" style="text-align:center;margin-top:10px;font-family:Inter,sans-serif;font-size:12px">Dạng in: <button onclick="printPDF(\''+id+'\')">📄 In PDF</button> · Khổ giấy: <button onclick="setTxPaper(\''+id+'\',\'A5\')">A5 (chữ to)</button> <button onclick="setTxPaper(\''+id+'\',\'A4\')">A4</button> — chọn xong bấm In của trình duyệt (Ctrl+P) hoặc nút In bên dưới. <button onclick="doPrint()">In ngay</button><div style="margin-top:5px">In PDF: bấm nút PDF rồi trong hộp thoại in chọn “Lưu dưới dạng PDF”. Khổ A5 chữ đã phóng to cho dễ nhìn.</div></div>';
+ toast("Đã mở bản in "+t.code+" (khổ "+paper+"). Bấm Ctrl+P hoặc nút In ngay trong bản in nếu chưa thấy hộp thoại in.");doPrint()}
 function printPayTable(d){const pays=docPayments(d).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
  if(!pays.length)return '<div style="margin-top:8px">Lịch sử thanh toán: <i>Chưa có lần thanh toán nào.</i></div>';
  return '<div style="margin-top:10px"><b>Lịch sử thanh toán</b> ('+pays.length+' lần)</div><table style="margin-top:4px"><thead><tr><th style="width:90px">Ngày trả</th><th style="width:130px">Số tiền (đ)</th><th>Hình thức</th><th>Ghi chú</th></tr></thead><tbody>'+
@@ -1889,9 +1892,9 @@ function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const pape
  const dmy=(d.date||"").slice(8,10)+"/"+(d.date||"").slice(5,7)+"/"+(d.date||"").slice(2,4);
  const nL=(d.lines||[]).length;
  const rows=(d.lines||[]).map((l,i)=>{const pr=prodById(l.productId);const lb="";
- return '<tr><td class="c"'+lb+'>'+(i+1)+'</td><td class="c"'+lb+'>'+esc(pr?pr.name:"")+(pr&&pr.code?'<div style="font-size:'+(paper==="A5"?"14px":"12px")+'">SKU: '+esc(pr.code)+'</div>':"")+'</td><td class="c"'+lb+'>'+fmtN(l.qty)+'</td><td class="c"'+lb+'>'+fmtM(l.price)+'đ</td><td class="c"'+lb+'>'+fmtM(l.qty*l.price)+'đ</td></tr>'}).join("");
+ return '<tr><td class="c"'+lb+'>'+(i+1)+'</td><td class="c"'+lb+'>'+esc(pr?pr.name:"")+(pr&&pr.code?'<div style="font-size:'+(paper==="A5"?"15px":"12px")+'">SKU: '+esc(pr.code)+'</div>':"")+'</td><td class="c"'+lb+'>'+fmtN(l.qty)+'</td><td class="c"'+lb+'>'+fmtM(l.price)+'đ</td><td class="c"'+lb+'>'+fmtM(l.qty*l.price)+'đ</td></tr>'}).join("");
  const sumRow=(lb,val)=>'<div style="display:flex;justify-content:space-between;margin-top:3px"><span>'+lb+'</span><span>'+val+'</span></div>';
- $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:'+(paper==="A5"?"0.6cm":"1.2cm")+'}.sapo{font-family:Arial,Helvetica,sans-serif;font-size:'+(paper==="A5"?"16.5px":"14px")+'}.sapo h2{font-size:'+(paper==="A5"?"24px":"21px")+';font-family:Arial,Helvetica,sans-serif}.sapo table{font-size:'+(paper==="A5"?"16.5px":"14px")+'}.sapo table{border-collapse:collapse;width:100%}.sapo th,.sapo td{border:1px solid #000!important;padding:'+(paper==="A5"?"8px 6px":"7px 6px")+'}</style><div class="sheet sapo">'
+ $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:'+(paper==="A5"?"0.6cm":"1.2cm")+'}.sapo{font-family:Arial,Helvetica,sans-serif;font-size:'+(paper==="A5"?"18px":"14px")+'}.sapo h2{font-size:'+(paper==="A5"?"26px":"21px")+';font-family:Arial,Helvetica,sans-serif}.sapo table{font-size:'+(paper==="A5"?"18px":"14px")+'}.sapo table{border-collapse:collapse;width:100%}.sapo th,.sapo td{border:1px solid #000!important;padding:'+(paper==="A5"?"9px 7px":"7px 6px")+'}'+(paper==="A5"?'.sapo td:nth-child(2){font-weight:700}.sapo td:nth-child(4),.sapo td:nth-child(5){font-weight:700}.sapo .signs{margin-top:12px}.sapo .signs .sp{height:32px}':"")+'</style><div class="sheet sapo">'
  +'<h2 style="text-align:center;margin:6px 0 14px">'+title+'</h2>'
  +'<div style="line-height:1.75;margin-bottom:10px"><b>Tên KH:</b> '+esc(p?p.name:"Khách lẻ")+'<br><b>SĐT:</b> '+esc(p?(p.phone||""):"")+'<br><b>Đ/c giao hàng:</b> '+esc(p?(p.address||""):"")+'<br><b>Ngày đặt hàng:</b> '+dmy+'</div>'
  +'<table><thead><tr><th style="width:44px">STT</th><th>Sản phẩm</th><th style="width:'+(paper==="A5"?"72px":"64px")+'">SL</th><th style="width:'+(paper==="A5"?"118px":"110px")+'">Đơn giá</th><th style="width:'+(paper==="A5"?"142px":"130px")+'">Thành tiền</th></tr></thead><tbody>'+rows
@@ -1929,7 +1932,8 @@ function printDoc(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
  '<div class="print-controls" style="text-align:center;margin-top:10px;font-family:Inter,sans-serif;font-size:12px">Dạng in: <button onclick="printPDF(\''+id+'\')">📄 In PDF</button> · Khổ giấy: <button onclick="setDocPaper(\''+id+'\',\'A5\')">A5 (chữ to)</button> <button onclick="setDocPaper(\''+id+'\',\'A4\')">A4</button> — chọn xong bấm In của trình duyệt (Ctrl+P) hoặc nút In bên dưới. <button onclick=\"doPrint()\">In ngay</button><div style="margin-top:5px">In PDF: bấm nút PDF rồi trong hộp thoại in chọn “Lưu dưới dạng PDF”. Khổ A5 chữ đã phóng to cho dễ nhìn.</div></div>';
  toast("Đã mở bản in "+d.code+" (khổ "+paper+"). Bấm Ctrl+P hoặc nút In ngay trong bản in nếu chưa thấy hộp thoại in.");doPrint()}
 function setDocPaper(id,paper){docPaper[id]=paper;printDoc(id)}
-function printPDF(id){docPaper[id]="A4";printDoc(id);toast("Trong hộp thoại in, chọn ‘Lưu dưới dạng PDF’ (Save as PDF) để lưu file PDF khổ A4.")}
+function printPDF(id){docPaper[id]="A4";if(DB.docs.find(x=>x.id===id))printDoc(id);else printTx(id);toast("Trong hộp thoại in, chọn ‘Lưu dưới dạng PDF’ (Save as PDF) để lưu file PDF khổ A4.")}
+function setTxPaper(id,paper){docPaper[id]=paper;printTx(id)}
 /* ================= Init ================= */
 function applyTheme(){document.documentElement.dataset.theme=DB.theme||"light"}
 function init(){
