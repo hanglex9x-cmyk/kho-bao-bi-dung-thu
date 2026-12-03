@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.03-01">
+<meta name="app-build" content="2026.12.03-02">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -904,7 +904,7 @@ function txForm(kind,editId){const t=editId?DB.txs.find(x=>x.id===editId):null;
  '<div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div>'+
  '<button type="button" class="btn sm" onclick="addLine(\''+kind+'\')">+ Thêm dòng</button>'+
  '<div class="totals"><div class="trow grand"><span>Tổng tiền:</span><span id="formTotal">0 đ</span></div></div>'+
- '</div><div class="mfoot"><button type="button" class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">'+(t?"Lưu phiếu":"Tạo phiếu (chờ duyệt)")+"</button></div></form>",true);
+ '</div><div class="mfoot"><button type="button" class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">'+(t?"Lưu phiếu":"Lưu & duyệt luôn")+"</button></div></form>",true);
  renderLineRows(kind);
  const whSel=$("#txf-wh");if(whSel)whSel.addEventListener("change",()=>refreshLineStocks(kind));
  $("#txForm").addEventListener("submit",e=>{e.preventDefault();saveTxForm(kind,t)})}
@@ -931,9 +931,11 @@ function saveTxForm(kind,t){const{lines,bad}=collectLines();
  if(kind==="export"&&!data.partnerId)data.paidAmount=total; /* khách lẻ: trả đủ ngay, không ghi nợ */
  const finishTx=()=>{if(t){Object.assign(t,data);logAct("Sửa phiếu",t.code)}
  else{const code=nextCode(kind==="import"?"PN":kind==="export"?"PX":kind==="return"?"TH":"PC");
-  DB.txs.unshift(Object.assign({id:uid(),code,type:kind,status:"draft",deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:""},data));
-  logAct("Lập phiếu",code+" — "+txTypeLabel(kind))}
- save();closeModal();render();toast("Đã lưu phiếu. Duyệt phiếu để tính vào tồn kho / công nợ.")};
+  const nt=Object.assign({id:uid(),code,type:kind,status:"draft",deliveryStatus:"pending",deliveredAt:"",vehicle:"",driver:"",deliveryNote:""},data);DB.txs.unshift(nt);
+  logAct("Lập phiếu",code+" — "+txTypeLabel(kind));save();closeModal();render();
+  /* lưu là duyệt luôn: tính ngay vào tồn kho / công nợ. Thiếu hàng thì phiếu ở lại "Chờ duyệt" kèm thông báo lý do */
+  approveTx(nt.id,kind!=="export");return}
+ save();closeModal();render();toast("Đã lưu phiếu.")};
  if(kind==="export"){const zp=zeroPriceNames(lines);if(zp.length){askConfirm("Đơn giá 0 đ","Phiếu xuất có sản phẩm đang để đơn giá 0 đ: "+zp.join(", ")+". Nếu là hàng tặng / khuyến mãi thì bấm Đồng ý để vẫn lưu phiếu.",finishTx);return}}
  finishTx()}
 function deleteTx(id){const t=DB.txs.find(x=>x.id===id);if(!t)return;if(t.status!=="draft"){toast("Phiếu "+t.code+" không còn là phiếu nháp nên không xóa được — phiếu được giữ lại để đối chiếu tồn kho và công nợ (muốn gỡ thì dùng Hủy phiếu).",true);return}askConfirm("Xóa phiếu","Xóa phiếu "+t.code+"?",()=>{tomb(id);DB.txs=DB.txs.filter(x=>x.id!==id);unlinkExportFromDocs(id);logAct("Xóa phiếu",t.code);save();render()})}
@@ -2001,8 +2003,8 @@ function cfEvents(){
  const rows=[];
  (DB.cashEntries||[]).forEach(e=>rows.push({id:e.id,date:e.date,kind:e.kind,code:e.code||"",cat:e.category||"Khác",party:e.party||"",amount:Number(e.amount)||0,method:e.method||"cash",note:e.note||"",source:"Sổ quỹ (nhập tay)",manual:true}));
  (DB.payments||[]).forEach(pm=>{const amt=Number(pm.amount)||0;if(!(amt>0))return;
-  if(pm.kind==="receipt")rows.push({date:pm.date,kind:"thu",code:pm.code||"",cat:"Thu nợ khách hàng",party:partnerById(pm.partnerId)?.name||"",amount:amt,method:"cash",note:pm.note||"",source:"Công nợ"});
-  else rows.push({date:pm.date,kind:"chi",code:pm.code||"",cat:"Trả nợ nhà cung cấp",party:partnerById(pm.partnerId)?.name||"",amount:amt,method:"cash",note:pm.note||"",source:"Công nợ"})});
+  if(pm.kind==="receipt")rows.push({date:pm.date,kind:"thu",code:pm.code||"",cat:"Thu nợ khách hàng",party:partnerById(pm.partnerId)?.name||"",amount:amt,method:pm.method||"cash",note:pm.note||"",source:"Công nợ"});
+  else rows.push({date:pm.date,kind:"chi",code:pm.code||"",cat:"Trả nợ nhà cung cấp",party:partnerById(pm.partnerId)?.name||"",amount:amt,method:pm.method||"cash",note:pm.note||"",source:"Công nợ"})});
  (DB.txs||[]).forEach(t=>{if(t.status!=="approved")return;const paid=Number(t.paidAmount)||0;if(!(paid>0))return;
   if(t.type==="export")rows.push({date:t.date,kind:"thu",code:t.code,cat:"Thu ngay khi xuất kho",party:partnerById(t.partnerId)?.name||"",amount:paid,method:"cash",note:"",source:"Phiếu xuất kho"});
   if(t.type==="import")rows.push({date:t.date,kind:"chi",code:t.code,cat:"Chi ngay khi nhập kho",party:partnerById(t.partnerId)?.name||"",amount:paid,method:"cash",note:"",source:"Phiếu nhập kho"});
@@ -2013,8 +2015,9 @@ function cfEvents(){
  return rows;
 }
 function cfMethodLabel(m){return m==="bank"?"Chuyển khoản":m==="other"?"Khác":"Tiền mặt"}
-const CF_CATS_THU=["Bán hàng ngoài phiếu","Thu nợ ngoài phiếu","Thu hồi vốn / góp vốn","Hoàn tiền từ NCC","Thu khác"];
-const CF_CATS_CHI=["Vận chuyển / giao hàng","Lương nhân viên","Thuê mặt bằng","Điện / nước / internet","Mua vật tư, bao bì hao hụt","Tiếp khách","Chi khác"];
+const CF_DEBT_THU="Thu nợ khách hàng (trừ công nợ)",CF_DEBT_CHI="Trả nợ nhà cung cấp (trừ công nợ)";
+const CF_CATS_THU=[CF_DEBT_THU,"Bán hàng ngoài phiếu","Thu nợ ngoài phiếu","Thu hồi vốn / góp vốn","Hoàn tiền từ NCC","Thu khác"];
+const CF_CATS_CHI=[CF_DEBT_CHI,"Vận chuyển / giao hàng","Lương nhân viên","Thuê mặt bằng","Điện / nước / internet","Mua vật tư, bao bì hao hụt","Tiếp khách","Chi khác"];
 function vCashflow(r){
  if(!cfMonth)cfMonth=todayStr().slice(0,7);
  const all=cfEvents();
@@ -2059,17 +2062,29 @@ function cashForm(editId){
  openModal(mHead(e?"Sửa phiếu thu chi":"Thêm phiếu thu / chi")+'<form id="cfForm"><div class="mbody"><div class="fgrid">'+
  '<div class="field"><label>Ngày</label><input id="cf-date" type="date" value="'+esc(e?e.date:todayStr())+'"></div>'+
  '<div class="field"><label>Loại</label><select id="cf-kind"><option value="thu" '+(kind==="thu"?"selected":"")+'>Thu tiền vào</option><option value="chi" '+(kind==="chi"?"selected":"")+'>Chi tiền ra</option></select></div>'+
- '<div class="field"><label>Hạng mục</label><select id="cf-cat"></select></div>'+
+ '<div class="field"><label>Hạng mục</label><select id="cf-cat"></select><div class="hint" id="cf-debt-hint" hidden style="color:#b45309"></div></div>'+
  '<div class="field"><label>Số tiền (đ) *</label><input id="cf-amount" type="text" inputmode="numeric" class="amt-inp" value="'+(e?e.amount:"")+'" required></div>'+
  '<div class="field"><label>Hình thức</label><select id="cf-method"><option value="cash" '+(e&&e.method==="cash"?"selected":"")+'>Tiền mặt</option><option value="bank" '+(e&&e.method==="bank"?"selected":"")+'>Chuyển khoản</option><option value="other" '+(e&&e.method==="other"?"selected":"")+'>Khác</option></select></div>'+
  '<div class="field"><label>Người / đối tác</label>'+comboHTML("cf-party",e?e.party||"":"","Gõ tên khách hàng / nhà cung cấp…","partnerAny")+'</div>'+
  '<div class="field full"><label>Ghi chú</label><input id="cf-note" value="'+esc(e?e.note||"":"")+'"></div>'+
  '</div></div><div class="mfoot"><button class="btn" type="button" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu phiếu</button></div></form>');
- const fillCats=()=>{const k=$("#cf-kind").value;const cats=k==="thu"?CF_CATS_THU:CF_CATS_CHI;$("#cf-cat").innerHTML=cats.map(c=>'<option value="'+esc(c)+'" '+(e&&e.category===c?"selected":"")+">"+esc(c)+"</option>").join("")};
- fillCats();$("#cf-kind").addEventListener("change",fillCats);
+ const fillCats=()=>{const k=$("#cf-kind").value;let cats=k==="thu"?CF_CATS_THU:CF_CATS_CHI;if(e)cats=cats.filter(c=>c!==CF_DEBT_THU&&c!==CF_DEBT_CHI);if(e&&e.category&&!cats.includes(e.category))cats=cats.concat([e.category]);$("#cf-cat").innerHTML=cats.map(c=>'<option value="'+esc(c)+'" '+(e&&e.category===c?"selected":"")+">"+esc(c)+"</option>").join("");cfDebtHint()};
+ const cfDebtHint=()=>{const c=$("#cf-cat").value,h=$("#cf-debt-hint");if(!h)return;const on=c===CF_DEBT_THU||c===CF_DEBT_CHI;h.hidden=!on;if(on)h.innerHTML="Khoản này sẽ <b>trừ vào công nợ</b> của "+(c===CF_DEBT_THU?"khách":"nhà cung cấp")+" ở ô <b>Người / đối tác</b> — bắt buộc chọn đúng tên trong gợi ý."};
+ fillCats();$("#cf-kind").addEventListener("change",fillCats);$("#cf-cat").addEventListener("change",cfDebtHint);
  $("#cfForm").addEventListener("submit",ev=>{ev.preventDefault();const amt=parseAmt($("#cf-amount").value);if(!(amt>0)){toast("Nhập số tiền hợp lệ.",true);return}
   if(!Array.isArray(DB.cashEntries))DB.cashEntries=[];if(!Array.isArray(DB.tombstones))DB.tombstones=[];if(typeof DB.epoch!=="number")DB.epoch=0;
   const rec={date:$("#cf-date").value||todayStr(),kind:$("#cf-kind").value,category:$("#cf-cat").value,amount:amt,method:$("#cf-method").value,party:$("#cf-party").value.trim(),note:$("#cf-note").value.trim()};
+  /* thu nợ / trả nợ: ghi vào công nợ của đối tác (hiện cả trong Sổ thu chi, nguồn "Công nợ") */
+  if(!e&&(rec.category===CF_DEBT_THU||rec.category===CF_DEBT_CHI)){const pin=$("#cf-party");const p=resolvePartner(pin,false,rec.category===CF_DEBT_CHI?"supplier":"customer");
+   if(!p){toast("Chọn đúng tên "+(rec.category===CF_DEBT_THU?"khách hàng":"nhà cung cấp")+" trong gợi ý ở ô Người / đối tác.",true);return}
+   const pk=rec.category===CF_DEBT_THU?"receipt":"payment";if(!Array.isArray(DB.payments))DB.payments=[];
+   const owe=Math.max(0,pk==="receipt"?partnerDebt(p.id).receivable:partnerDebt(p.id).payable);
+   const doPay=()=>{if(!Array.isArray(DB.payments))DB.payments=[];
+   DB.payments.unshift({id:uid(),code:nextCode(pk==="receipt"?"PT":"CHI"),partnerId:p.id,kind:pk,amount:amt,date:rec.date,at:new Date().toISOString(),method:rec.method,note:rec.note,txId:""});
+   logAct(pk==="receipt"?"Ghi thu tiền":"Ghi chi tiền",p.name+" · "+fmtMoney(amt)+" (từ Sổ thu chi)");save();closeModal();render();
+   const left=pk==="receipt"?partnerDebt(p.id).receivable:partnerDebt(p.id).payable;toast("Đã trừ "+fmtMoney(amt)+" vào công nợ "+p.name+" — còn "+fmtMoney(left))};
+   if(amt>owe){askConfirm("Vượt số nợ",p.name+" hiện chỉ "+(pk==="receipt"?"còn nợ ":"được mình nợ ")+fmtMoney(owe)+". Ghi "+fmtMoney(amt)+" thì phần dư "+fmtMoney(amt-owe)+" thành tiền "+(pk==="receipt"?"khách trả trước":"trả trước cho NCC")+". Bấm Đồng ý nếu đúng.",doPay);return}
+   doPay();return}
   if(e){Object.assign(e,rec);logAct("Sửa thu chi",e.code+" · "+fmtMoney(amt))}
   else{const n=DB.cashEntries.length+1;rec.id=uid();rec.code=(rec.kind==="thu"?"PT":"PC")+String(n).padStart(3,"0");DB.cashEntries.unshift(rec);logAct("Thêm thu chi",rec.code+" · "+(rec.kind==="thu"?"Thu ":"Chi ")+fmtMoney(amt))}
   save();closeModal();render();toast("Đã lưu phiếu thu chi.")});
