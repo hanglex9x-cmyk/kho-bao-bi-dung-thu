@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.03-19">
+<meta name="app-build" content="2026.12.04-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1355,11 +1355,12 @@ function docPayStatus(d){if(d.status==="cancelled")return null;const tot=docTota
 function docPayBadge(d){const s=docPayStatus(d);return s?'<span class="badge '+s[1]+'">'+s[0]+"</span>":""}
 function payMethodLabel(m){return m==="bank"?"Chuyển khoản":m==="other"?"Khác":"Tiền mặt"}
 function docKindLabel(k){return k==="quote"?"Báo giá":k==="order"?"Đơn hàng":"Hóa đơn nội bộ"}
-let docQ="",docStatusFilter="",ordDelivFilter="";let docSel=new Set(),docPageIds=[];
+let docQ="",docStatusFilter="",ordDelivFilter="";let docPreset="all",docFrom="",docTo="";let docSel=new Set(),docPageIds=[];
 function vOrders(r,lockKind){
  const tabs=lockKind?"":'<div class="tabs"><button class="'+(salesTab==="orders"?"on":"")+'" onclick="salesSetTab(\'orders\')">Đơn hàng</button><button class="'+(salesTab==="quotes"?"on":"")+'" onclick="salesSetTab(\'quotes\')">Báo giá</button></div>';
  const kind=lockKind||(salesTab==="orders"?"order":"quote");
  let rows=DB.docs.filter(d=>d.kind===kind).filter(d=>(!docStatusFilter||d.status===docStatusFilter)&&(!docQ||fold(d.code).includes(fold(docQ))||fold(partnerById(d.partnerId)?.name||"").includes(fold(docQ))));
+ const drg=periodRange(docPreset,docFrom,docTo);if(drg.from||drg.to)rows=rows.filter(d=>(!drg.from||d.date>=drg.from)&&(!drg.to||d.date<=drg.to));
  let delivCounts=null;
  if(kind==="order"){delivCounts={all:rows.length,noexport:0,pending:0,shipping:0,delivered:0};rows.forEach(d=>{const od=orderDelivery(d);if(od)delivCounts[od.k]++});
   if(ordDelivFilter)rows=rows.filter(d=>{const od=orderDelivery(d);return od&&od.k===ordDelivFilter})}
@@ -1369,8 +1370,8 @@ function vOrders(r,lockKind){
  const statuses=Object.keys(DOC_STATUS[kind]);
  r.innerHTML=tabs+(kind==="order"&&delivCounts?'<div class="card" style="margin-bottom:10px"><div class="cbody" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px"><b style="font-size:13px">Kiểm soát giao hàng:</b><span class="badge b-gray">Chưa xuất kho: '+delivCounts.noexport+'</span><span class="badge b-red">Chưa giao: '+delivCounts.pending+'</span><span class="badge b-blue">Đang giao: '+delivCounts.shipping+'</span><span class="badge b-green">Đã giao: '+delivCounts.delivered+'</span><span style="flex:1"></span><span style="font-size:12.5px;color:var(--muted)">Chưa giao = đã xuất kho nhưng khách chưa nhận. Bấm vào 1 đơn để cập nhật trạng thái chở hàng ở phiếu xuất.</span></div></div>':"")+'<div class="card"><div class="chead">'+docKindLabel(kind)+' <span class="badge b-gray">'+rows.length+'</span><span style="flex:1"></span><button class="btn sm" onclick="exportDocsCSV(\''+kind+'\')">Xuất Excel (CSV)</button> <button class="btn primary sm" onclick="docForm(\''+kind+'\')">+ Tạo '+(kind==="order"?"đơn hàng":"báo giá")+"</button></div><div class=\"cbody\">"+
  '<div class="toolbar"><div class="grow"><input id="docSearch" placeholder="Tìm theo số chứng từ, khách hàng…" value="'+esc(docQ)+'"></div>'+
- '<select id="docStatus" style="width:auto"><option value="">Tất cả trạng thái</option>'+statuses.map(s=>'<option value="'+s+'" '+(docStatusFilter===s?"selected":"")+">"+DOC_STATUS[kind][s][0]+"</option>").join("")+"</select>"+(kind==="order"?'<select id="docDeliv" style="width:auto"><option value="">Giao hàng: tất cả</option><option value="noexport" '+(ordDelivFilter==="noexport"?"selected":"")+'>Chưa xuất kho</option><option value="pending" '+(ordDelivFilter==="pending"?"selected":"")+'>Chưa giao</option><option value="shipping" '+(ordDelivFilter==="shipping"?"selected":"")+'>Đang giao</option><option value="delivered" '+(ordDelivFilter==="delivered"?"selected":"")+'>Đã giao</option></select>':"")+"</div>"+
- (kind==="order"&&docSel.size?'<div style="display:flex;gap:8px;align-items:center;background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:8px 12px;margin-bottom:10px"><b>Đã chọn '+docSel.size+' đơn</b><span style="flex:1"></span><button class="btn danger sm" onclick="bulkDeleteDocs()">Xóa các đơn đã chọn</button><button class="btn sm" onclick="docSel.clear();render()">Bỏ chọn</button></div>':"")+'<div class="tbl-wrap"><table class="tbl"><thead><tr>'+(kind==="order"?'<th style="width:34px"><input type="checkbox" onchange="toggleDocSelAll(this)" '+(docPageIds.length&&docPageIds.every(id=>docSel.has(id))?"checked":"")+'></th>':"")+'<th>Số</th><th>Ngày</th>'+(kind==="quote"?'<th>Hiệu lực đến</th>':"")+'<th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th>'+(kind==="order"?'<th>Giao hàng</th>':"")+'<th></th></tr></thead><tbody>'+
+ '<select id="docStatus" style="width:auto"><option value="">Tất cả trạng thái</option>'+statuses.map(s=>'<option value="'+s+'" '+(docStatusFilter===s?"selected":"")+">"+DOC_STATUS[kind][s][0]+"</option>").join("")+"</select>"+(kind==="order"?'<select id="docDeliv" style="width:auto"><option value="">Giao hàng: tất cả</option><option value="noexport" '+(ordDelivFilter==="noexport"?"selected":"")+'>Chưa xuất kho</option><option value="pending" '+(ordDelivFilter==="pending"?"selected":"")+'>Chưa giao</option><option value="shipping" '+(ordDelivFilter==="shipping"?"selected":"")+'>Đang giao</option><option value="delivered" '+(ordDelivFilter==="delivered"?"selected":"")+'>Đã giao</option></select>':"")+'<select id="docPeriod" style="width:auto" onchange="docPreset=this.value;setPage(\'doc\',1);render()">'+periodOptions(docPreset)+'</select>'+(docPreset==="custom"?'<input type="date" value="'+docFrom+'" onchange="docFrom=this.value;setPage(\'doc\',1);render()" style="width:auto" title="Từ ngày"><input type="date" value="'+docTo+'" onchange="docTo=this.value;setPage(\'doc\',1);render()" style="width:auto" title="Đến ngày">':"")+"</div>"+
+ (kind==="order"&&docSel.size?'<div style="display:flex;gap:8px;align-items:center;background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:8px 12px;margin-bottom:10px"><b>Đã chọn '+docSel.size+' đơn</b><span style="flex:1"></span><button class="btn danger sm" onclick="bulkDeleteDocs()">Xóa các đơn đã chọn</button><button class="btn sm" onclick="docSel.clear();render()">Bỏ chọn</button></div>':"")+'<div class="tbl-wrap"><table class="tbl"><thead><tr>'+(kind==="order"?'<th style="width:34px"><input type="checkbox" onchange="toggleDocSelAll(this)" '+(docPageIds.length&&docPageIds.every(id=>docSel.has(id))?"checked":"")+'></th>':"")+'<th>'+(kind==="order"?"Số HĐ":"Số")+'</th><th>Ngày</th>'+(kind==="quote"?'<th>Hiệu lực đến</th>':"")+'<th>Khách hàng</th><th class="num">Tổng tiền</th><th>Trạng thái</th>'+(kind==="order"?'<th>Giao hàng</th>':"")+'<th></th></tr></thead><tbody>'+
  (pg.pageRows.map(d=>"<tr>"+(kind==="order"?'<td><input type="checkbox" '+(docSel.has(d.id)?"checked":"")+' onchange="toggleDocSel(\''+d.id+'\',this.checked)"></td>':"")+"<td><b>"+esc(d.code)+"</b></td><td>"+fmtDate(d.date)+"</td>"+(kind==="quote"?"<td>"+fmtDate(d.validUntil)+"</td>":"")+"<td>"+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+'</td><td class="num">'+fmtMoney(docTotal(d))+"</td><td>"+docBadge(d)+'</td>'+(kind==="order"?'<td>'+orderDeliveryBadge(d)+'</td>':"")+'<td><div class="row-actions"><button class="abtn" title="Xem" onclick="docDetail(\''+d.id+'\')">'+EYE+"</button>"+
   ((kind==="order"?orderEditState(d).ok:["draft","sent"].includes(d.status))?'<button class="abtn" title="Sửa" onclick="docForm(\''+kind+"','"+d.id+'\')">'+PEN+"</button>":"")+
   (kind==="order"&&["draft","confirmed"].includes(d.status)&&!orderHasActiveExport(d)?'<button class="abtn" title="Xuất kho + giao hàng luôn (1 chạm)" onclick="quickExportComplete(\''+d.id+'\')">🚚</button>':"")+
@@ -2122,15 +2123,21 @@ function saveNewCustInline(){
 }
 
 /* ---------- Doanh thu ---------- */
-let revPreset="month";
-function revRange(){
+let revPreset="month",revFrom="",revTo="";
+function periodRange(preset,cFrom,cTo){
  const now=new Date();const y=now.getFullYear(),m=now.getMonth();
  const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
- if(revPreset==="month")return{from:iso(new Date(y,m,1)),to:iso(new Date(y,m+1,0)),label:"Tháng này"};
- if(revPreset==="last")return{from:iso(new Date(y,m-1,1)),to:iso(new Date(y,m,0)),label:"Tháng trước"};
- if(revPreset==="today")return{from:iso(now),to:iso(now),label:"Hôm nay"};  if(revPreset==="30"){const a=new Date(now);a.setDate(a.getDate()-29);return{from:iso(a),to:iso(now),label:"30 ngày gần nhất"}};
+ if(preset==="today")return{from:iso(now),to:iso(now),label:"Hôm nay"};
+ if(preset==="week"){const a=new Date(now);a.setDate(a.getDate()-((a.getDay()+6)%7));const b=new Date(a);b.setDate(b.getDate()+6);return{from:iso(a),to:iso(b),label:"Tuần này"}}
+ if(preset==="month")return{from:iso(new Date(y,m,1)),to:iso(new Date(y,m+1,0)),label:"Tháng này"};
+ if(preset==="last")return{from:iso(new Date(y,m-1,1)),to:iso(new Date(y,m,0)),label:"Tháng trước"};
+ if(preset==="year")return{from:y+"-01-01",to:y+"-12-31",label:"Năm này"};
+ if(preset==="30"){const a=new Date(now);a.setDate(a.getDate()-29);return{from:iso(a),to:iso(now),label:"30 ngày gần nhất"}}
+ if(preset==="custom"){let f=cFrom||"",t=cTo||"";if(f&&t&&f>t){const tmp=f;f=t;t=tmp}return{from:f,to:t,label:"Từ "+(f?fmtDate(f):"\u2026")+" đến "+(t?fmtDate(t):"\u2026")}}
  return{from:"",to:"",label:"Tất cả thời gian"};
 }
+function periodOptions(sel){return [["all","Mọi ngày"],["today","Hôm nay"],["week","Tuần này"],["month","Tháng này"],["last","Tháng trước"],["year","Năm này"],["custom","Từ ngày \u2013 đến ngày"]].map(function(x){return '<option value="'+x[0]+'"'+(sel===x[0]?" selected":"")+">"+x[1]+"</option>"}).join("")}
+function revRange(){return periodRange(revPreset,revFrom,revTo)}
 function expCost(t){return t.lines.reduce((s,l)=>{const p=prodById(l.productId);return s+(Number(l.qty)||0)*(p?Number(p.cost)||0:0)},0)}
 /* ---- Doanh thu theo mảng (Bao bì / Đồ dùng 1 lần) + xuất file riêng từng mảng để báo cáo ---- */
 function revByMang(){const rg=revRange();const inR=d=>(!rg.from||d>=rg.from)&&(!rg.to||d<=rg.to);const out={};BIG_GROUPS.forEach(b=>{out[b]={rev:0,cost:0,n:0,subs:{}}});const add=(t,sign)=>{const seen={};t.lines.forEach(l=>{const p=prodById(l.productId);if(!p)return;const b=pBig(p),sb=pSub(p);const amt=(Number(l.qty)||0)*(Number(l.price)||0)*sign;const cst=(Number(l.qty)||0)*(Number(p.cost)||0)*sign;out[b].rev+=amt;out[b].cost+=cst;if(!out[b].subs[sb])out[b].subs[sb]={rev:0,cost:0};out[b].subs[sb].rev+=amt;out[b].subs[sb].cost+=cst;seen[b]=1});if(sign>0)Object.keys(seen).forEach(b=>{out[b].n+=1})};DB.txs.filter(t=>t.type==="export"&&t.status==="approved"&&inR(t.date)).forEach(t=>add(t,1));DB.txs.filter(t=>t.type==="return"&&t.status==="approved"&&inR(t.date)).forEach(t=>add(t,-1));return{rg,out}}
@@ -2177,8 +2184,8 @@ function vRevenue(r){
  const bars=months.map(x=>{const h=Math.round(x.rev/maxM*100);const zero=x.rev<=0;const short=x.rev>=1e6?(Math.round(x.rev/1e4)/100).toString().replace(".",",")+"tr":(x.rev>=1e3?Math.round(x.rev/1e3)+"k":fmtN(x.rev));
  return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0"><div style="font-size:11px;font-weight:700;color:'+(zero?"var(--muted)":"#059669")+'">'+(zero?"—":short)+'</div><div style="height:84px;display:flex;align-items:flex-end;box-shadow:inset 0 -2px 0 #e5e7eb"><div title="Doanh thu: '+fmtMoney(x.rev)+'" style="width:30px;background:'+(zero?"#e5e7eb":"#10b981")+';border-radius:4px 4px 0 0;height:'+Math.max(3,Math.round(h*0.84))+'px"></div></div><div style="font-size:11px;color:var(--muted)">T'+Number(x.key.slice(5))+"/"+x.key.slice(2,4)+"</div></div>"}).join("");
  const card=(l,v,sub,cls)=>'<div class="card stat '+(cls||"")+'"><div class="sl">'+l+'</div><div class="sv">'+v+'</div><div class="ss">'+sub+"</div></div>";
- const presets=[["today","Hôm nay"],["month","Tháng này"],["last","Tháng trước"],["30","30 ngày"],["all","Tất cả"]];
- r.innerHTML='<div class="tabs">'+presets.map(([k,l])=>'<button class="'+(revPreset===k?"on":"")+'" onclick="revPreset=\''+k+'\';render()">'+l+"</button>").join("")+"</div>"+revMangSection()+
+ const presets=[["today","Hôm nay"],["week","Tuần này"],["month","Tháng này"],["last","Tháng trước"],["year","Năm này"],["30","30 ngày"],["all","Tất cả"],["custom","Tùy chọn ngày"]];
+ r.innerHTML='<div class="tabs">'+presets.map(([k,l])=>'<button class="'+(revPreset===k?"on":"")+'" onclick="revPreset=\''+k+'\';render()">'+l+"</button>").join("")+"</div>"+(revPreset==="custom"?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><span style="font-size:13px">Từ ngày</span><input type="date" value="'+revFrom+'" onchange="revFrom=this.value;render()" style="width:auto"><span style="font-size:13px">đến ngày</span><input type="date" value="'+revTo+'" onchange="revTo=this.value;render()" style="width:auto"></div>':"")+revMangSection()+
  '<div class="grid stat-grid">'+
  card("Doanh thu ("+rg.label+")",fmtMoney(rev),"Từ "+exps.length+" phiếu xuất đã duyệt","green")+
  card("Giá vốn hàng bán",fmtMoney(cogs),"Theo giá vốn hiện tại trong danh mục","")+
