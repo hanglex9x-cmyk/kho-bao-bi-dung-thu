@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.05-01">
+<meta name="app-build" content="2026.12.05-02">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1123,6 +1123,7 @@ function stockAdjRefresh(){const pid=stockAdjPid();const whEl=$("#saf-wh");const
  const cur=stockOf(wh,p.id);let tot=0;DB.warehouses.forEach(w=>tot+=stockOf(w.id,p.id));
  if(curEl)curEl.textContent=fmtN(cur)+" "+p.unit;
  if(totEl)totEl.textContent=fmtN(tot)+" "+p.unit;
+ if(cur===0&&tot>0&&totEl){const ow2=DB.warehouses.find(w2=>w2.id!==wh&&stockOf(w2.id,p.id)>0);if(ow2)totEl.innerHTML=fmtN(tot)+" "+esc(p.unit)+' <span style="color:#b45309;font-weight:700">⚠ toàn bộ đang ở '+esc(ow2.code+" — "+ow2.name)+", kho đang chọn là 0 — kiểm tra đúng kho, tránh tính trùng 2 kho.</span>"}
  if(!dEl||!newEl)return;
  if(newEl.value===""){dEl.textContent="Nhập số tồn thực tế để xem chênh lệch so với sổ.";return}
  const nv=Number(newEl.value);if(isNaN(nv)){dEl.textContent="Số tồn thực tế chưa hợp lệ.";return}
@@ -1157,6 +1158,7 @@ function stockAdjustForm(pid,whPref){
   const rawNew=$("#saf-new").value;const nv=Number(rawNew);
   if(rawNew===""||isNaN(nv)||nv<0){toast("Nhập số tồn thực tế hợp lệ (từ 0 trở lên).",true);return}
   const note=$("#saf-note").value.trim();if(!note){toast("Ghi lý do điều chỉnh để sau này đối chiếu.",true);return}
+  if(nv>0&&stockOf(wh,p.id)===0&&!e.target._okWh&&DB.warehouses.some(w2=>w2.id!==wh&&stockOf(w2.id,p.id)>0)){const ow=DB.warehouses.find(w2=>w2.id!==wh&&stockOf(w2.id,p.id)>0);askConfirm("Cẩn thận: hàng đang ở kho khác","“"+p.name+"” đang có "+fmtN(stockOf(ow.id,p.id))+" "+(p.unit||"")+" ở "+ow.code+", còn "+w.code+" đang là 0. Lưu số này vào "+w.code+" sẽ làm hàng bị tính ở cả 2 kho (đúng lỗi kiểm kho hôm 02/12). Chỉ bấm Đồng ý khi hàng thật sự nằm ở "+w.code+".",()=>{e.target._okWh=true;e.target.requestSubmit()});return}
   const cur=stockOf(wh,p.id);const delta=nv-cur;
   if(delta===0){toast("Số tồn thực tế bằng số hiện tại nên không có gì thay đổi.",true);return}
   const adj={id:uid(),code:nextCode("DCT"),productId:p.id,warehouseId:wh,delta:delta,beforeQty:cur,afterQty:nv,date:$("#saf-date").value||todayStr(),at:new Date().toISOString(),note:note,user:SESSION?SESSION.name:""};
@@ -1206,6 +1208,7 @@ function updateStRow(i){const tb=$("#stLineRows");if(!tb)return;const row=tb.que
  const sysEl=row.querySelector(".st-sys"),diffEl=row.querySelector(".st-diff");
  const sys=l.productId?stSysQty(l):null;
  if(sysEl)sysEl.textContent=sys===null?"—":fmtN(sys)+" "+(l.unit||"");
+ if(sysEl&&sys===0&&l.productId){const _whEl=$("#stf-wh");const _ow=DB.warehouses.find(w2=>(!_whEl||w2.id!==_whEl.value)&&stockOf(w2.id,l.productId)>0);if(_ow)sysEl.innerHTML=fmtN(0)+" "+(l.unit||"")+'<div style="color:#b45309;font-weight:700;font-size:12px;line-height:1.35">⚠ Đang có '+fmtN(stockOf(_ow.id,l.productId))+" ở "+esc(_ow.code)+" — kiểm đúng kho chưa?</div>"}
  if(!diffEl)return;
  if(sys===null){diffEl.textContent="—";diffEl.style.color="var(--muted)";diffEl.style.fontWeight="400";return}
  if(l.actual===""||l.actual===null||l.actual===undefined){diffEl.textContent="Chưa đếm";diffEl.style.color="var(--muted)";diffEl.style.fontWeight="400";return}
@@ -1241,7 +1244,7 @@ function stocktakeForm(){ensureDefaultWarehouse();if(!Array.isArray(DB.stocktake
  renderStLines();
  $("#stf-wh").addEventListener("change",()=>renderStLines());
  $("#stocktakeForm").addEventListener("submit",e=>{e.preventDefault();saveStocktake()})}
-function saveStocktake(){const wh=$("#stf-wh").value;const w=whById(wh);if(!w){toast("Hãy chọn kho kiểm.",true);return}
+function saveStocktake(force){const wh=$("#stf-wh").value;const w=whById(wh);if(!w){toast("Hãy chọn kho kiểm.",true);return}
  const date=$("#stf-date").value||todayStr();const note=$("#stf-note").value.trim();
  const lines=[];
  for(let i=0;i<stFormLines.length;i++){const l=stFormLines[i];const inp=$("#stl-"+i);
@@ -1254,6 +1257,9 @@ function saveStocktake(){const wh=$("#stf-wh").value;const w=whById(wh);if(!w){t
   const sys=stockOf(wh,p.id);const act=Number(l.actual);
   lines.push({productId:p.id,systemQty:sys,actualQty:act,delta:act-sys,unit:p.unit})}
  if(!lines.length){toast("Phiếu kiểm cần ít nhất 1 mặt hàng đã đếm.",true);return}
+ if(!force){const wrong=lines.filter(l=>l.systemQty<=0&&DB.warehouses.some(w2=>w2.id!==wh&&stockOf(w2.id,l.productId)>0));
+  if(wrong.length){const names=wrong.slice(0,5).map(l=>{const p=prodById(l.productId);const ow=DB.warehouses.find(w2=>w2.id!==wh&&stockOf(w2.id,l.productId)>0);return "“"+(p?p.name:l.productId)+"” (có "+fmtN(stockOf(ow.id,l.productId))+" ở "+ow.code+")"}).join(", ");
+   askConfirm("Cẩn thận: hàng đang ở kho khác",wrong.length+" mặt hàng trong phiếu đang có tồn ở kho khác, còn kho "+w.code+" thì bằng 0: "+names+(wrong.length>5?"…":"")+". Nếu vẫn lưu, số đếm này cộng thêm vào "+w.code+" trong khi tồn ở kho kia vẫn còn — hàng sẽ bị tính 2 lần (đúng lỗi hôm 02/12). Chỉ bấm Đồng ý khi hàng thật sự đang nằm ở "+w.code+".",()=>saveStocktake(true));return}}
  if(!Array.isArray(DB.stockAdjustments))DB.stockAdjustments=[];
  const code=nextCode("KK");const applied=[];
  lines.forEach(l=>{if(l.delta===0)return;
@@ -1608,10 +1614,12 @@ function doCreateExports(d,dateStr,okZero){const _ex1=DB.txs.filter(t=>t.type===
   d.exportTxId=d.exportTxIds[0]||"";
   if(d.status==="confirmed"||d.status==="draft"){d.statusBeforeExport=d.status;d.status="fulfilled"}
   logAct("Xuất kho từ đơn hàng",d.code+" → "+codes.join(", "));save();closeModal();render();toast("Đã xuất kho "+codes.join(", ")+" — trừ tồn ngay và đã giao hàng.")}
-function quickExportComplete(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
+function quickExportComplete(id){const d0=DB.docs.find(x=>x.id===id);if(!d0)return;
+ toast("Đang kiểm tra dữ liệu mới nhất…");
+ Promise.resolve(window.__kbbPullNow&&window.__kbbPullNow()).catch(()=>{}).then(()=>{const d=DB.docs.find(x=>x.id===id)||d0;
  const _ex0=orderLinkedTxs(d).filter(t=>t.status!=="cancelled");if(_ex0.length){toast("Đơn này đã có phiếu xuất: "+_ex0.map(t=>t.code).join(", "),true);return}
  if(!DB.warehouses.length){toast("Cần tạo kho hàng trước.",true);return}
- doCreateExports(d,todayStr())}
+ doCreateExports(d,todayStr())})}
 /* ================= Debts ================= */
 /* ================= Công nợ kiểu Sapo: kỳ, đầu kỳ / thay đổi / cuối kỳ, sổ chi tiết từng khách ================= */
 let debtPreset="30",debtFrom="",debtTo="",debtQ="",debtSortDir=-1,debtDetailSide="",ledgerQ="",ledgerType="",ledgerFrom="",ledgerTo="";
@@ -1852,9 +1860,11 @@ function vSettings(r){const s=DB.settings;
  '<div class="field"><label>Điện thoại</label><input id="sf-phone" value="'+esc(s.phone)+'"></div>'+
  '<div class="field"><label>Mã số thuế</label><input id="sf-tax" value="'+esc(s.tax)+'"></div>'+
  '<div class="field"><label>Ngân hàng nhận tiền (VietQR)</label><select id="sf-bankbin">'+bankOptions(s.bankBin)+'</select></div><div class="field"><label>Số tài khoản</label><input id="sf-bankacc" value="'+esc(s.bankAccount||"")+'" placeholder="VD: 12345678901"></div><div class="field full"><label>Tên chủ tài khoản</label><input id="sf-bankname" value="'+esc(s.bankName||"")+'" placeholder="Viết IN HOA không dấu, như trên tài khoản ngân hàng"></div><div class="field full" style="font-size:12.5px;color:var(--muted)">Điền đủ ngân hàng + số tài khoản: khi in <b>hóa đơn A5</b> mà đơn còn nợ, app tự in mã <b>VietQR</b> chứa đúng số tiền cần thanh toán để khách quét trả. Báo giá không hiện mã QR.</div><div class="field full"><label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:400"><input type="checkbox" id="sf-neg" '+(s.allowNegSell?"checked":"")+' style="margin-top:2px;width:16px;height:16px;flex:0 0 16px"><span><b>Cho phép bán âm tồn</b> — bật lên thì vẫn lập đơn / xuất kho / duyệt phiếu được kể cả khi hàng trong kho không đủ (tồn sẽ bị âm và app hiện cảnh báo để nhập bù sau). Tắt = chặn bán quá tồn như mặc định. Cài đặt này đồng bộ cho mọi máy.</span></label></div></div><div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">Lưu cài đặt</button>'+
- '<button class="btn" type="button" onclick="resetTrial()">Đặt lại dữ liệu</button></div>'+
+ '<button class="btn" type="button" onclick="forceResync()">Tải lại dữ liệu từ máy chủ</button> <button class="btn" type="button" onclick="resetTrial()">Đặt lại dữ liệu</button></div>'+
  '<p style="font-size:12.5px;color:var(--muted)">“Đặt lại dữ liệu” (chỉ Quản trị viên) xóa toàn bộ phiếu, đơn hàng, công nợ trên MỌI máy đang đồng bộ — chỉ dùng khi muốn bắt đầu lại từ đầu.</p></form></div></div>';
  $("#setForm").addEventListener("submit",e=>{e.preventDefault();DB.settings={company:$("#sf-company").value.trim(),address:$("#sf-addr").value.trim(),phone:$("#sf-phone").value.trim(),tax:$("#sf-tax").value.trim(),bankBin:$("#sf-bankbin").value,bankAccount:$("#sf-bankacc").value.trim(),bankName:$("#sf-bankname").value.trim(),allowNegSell:$("#sf-neg").checked};DB.settingsAt=new Date().toISOString();save();toast("Đã lưu cài đặt.")})}
+function forceResync(){if(!SESSION||SESSION.role!=="admin"){toast("Chỉ tài khoản Quản trị viên mới đồng bộ lại được.",true);return}
+ askConfirm("Tải lại dữ liệu từ máy chủ","Máy này sẽ XÓA bản dữ liệu đang lưu ngay trên máy và tải lại bản chuẩn từ máy chủ. Chỉ bấm khi máy này hiện số liệu KHÁC hẳn các máy khác (ví dụ tổng tồn kho lệch). Lưu ý: đơn/phiếu nào mới tạo trên chính máy này mà chưa kịp đồng bộ lên sẽ bị mất. Tiếp tục?",()=>{try{localStorage.removeItem(LS_KEY)}catch(e){}location.reload()})}
 function resetTrial(){if(!SESSION||SESSION.role!=="admin"){toast("Chỉ tài khoản Quản trị viên mới đặt lại được dữ liệu.",true);return}
  askConfirm("Đặt lại toàn bộ dữ liệu","Đặt lại sẽ XÓA SẠCH phiếu, đơn hàng, công nợ trên MỌI máy đang đồng bộ và không khôi phục được. Chỉ dùng khi muốn bắt đầu lại từ đầu. Tiếp tục?",()=>{
  askConfirm("Xác nhận lần cuối","Chắc chắn xóa sạch toàn bộ dữ liệu thật của shop?",()=>{const theme=DB.theme,ep=(Number(DB.epoch)||0)+1;DB=blankDB();DB.theme=theme;DB.epoch=ep;save();render();toast("Đã đặt lại dữ liệu — áp dụng cho mọi máy khi đồng bộ.")})})}
