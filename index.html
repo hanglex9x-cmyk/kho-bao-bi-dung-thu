@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.05-02">
+<meta name="app-build" content="2026.12.05-03">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -633,8 +633,8 @@ function changePwForm(){openModal(mHead("Đổi mật khẩu của tôi")+'<form
   if(!AUTH||AUTH.legacy||!window.__kbbApi){const me=DB.users.find(x=>SESSION&&x.username===SESSION.username);if(!me||me.password!==o){toast("Mật khẩu hiện tại không đúng.",true);return}me.password=n1;save();closeModal();toast("Đã đổi mật khẩu (chế độ cũ).");return}
   const r=await window.__kbbApi.changePw(o,n1);if(r&&r.ok){closeModal();toast("Đã đổi mật khẩu — áp dụng cho mọi máy.")}else toast("Đổi mật khẩu chưa được: "+((r&&r.error)||"lỗi mạng"),true)})}
 /* ================= Dashboard ================= */
-function vDashboard(r){const sm=stockMap();let stockVal=0,stockQty=0;
- allProducts().forEach(p=>{let q=0;DB.warehouses.forEach(w=>q+=sm[w.id+"|"+p.id]||0);stockQty+=q;stockVal+=q*(Number(p.cost)||0)});
+function vDashboard(r){const sm=stockMap();let stockVal=0,stockQty=0,gvB=0,gvD=0;
+ allProducts().forEach(p=>{let q=0;DB.warehouses.forEach(w=>q+=sm[w.id+"|"+p.id]||0);stockQty+=q;stockVal+=q*(Number(p.cost)||0);if(pBig(p)==="Đồ dùng 1 lần")gvD+=q*(Number(p.cost)||0);else gvB+=q*(Number(p.cost)||0)});
  const pendTx=DB.txs.filter(t=>t.status==="draft").length;
  const unDeliv=DB.txs.filter(t=>t.type==="export"&&t.status==="approved"&&t.deliveryStatus!=="delivered").length;
  let custDebt=0,nccDebt=0;DB.partners.forEach(p=>{const d=partnerDebt(p.id);custDebt+=d.receivable;nccDebt+=d.payable});
@@ -689,7 +689,7 @@ function vDashboard(r){const sm=stockMap();let stockVal=0,stockQty=0;
  '<div class="grid stat-grid">'+
  card("Tổng sản phẩm",fmtN(allProducts().length),"Trong danh mục hàng hóa","")+
  card("Tổng tồn kho",fmtN(stockQty),"Đơn vị tính hỗn hợp theo từng SP","")+
- card("Giá trị tồn kho",fmtMoney(stockVal),"Tính theo giá vốn","green")+
+ card("Giá trị tồn kho",fmtMoney(stockVal),"Bao bì "+fmtMoney(gvB)+" · Đồ dùng 1 lần "+fmtMoney(gvD),"green")+
  card("Đơn hàng chờ xác nhận",fmtN(pendOrders),"Đơn ở trạng thái nháp",pendOrders?"warn":"")+
  card("Báo giá chờ phản hồi",fmtN(pendQuotes),"Nháp / đã gửi khách",pendQuotes?"warn":"")+
  "</div>"+
@@ -898,8 +898,8 @@ function txForm(kind,editId){const t=editId?DB.txs.find(x=>x.id===editId):null;
  formLines=t?t.lines.map(l=>Object.assign({},l,{name:prodById(l.productId)?.name||""})):[{productId:"",name:"",qty:"",unit:"",price:""}];
  openModal(mHead((t?"Sửa phiếu ":"Lập phiếu ")+txTypeLabel(kind).toLowerCase())+'<form id="txForm"><input type="hidden" id="txf-kind" value="'+kind+'"><div class="mbody"><div class="fgrid">'+
  '<div class="field"><label>Ngày *</label><input id="txf-date" type="date" value="'+(t?t.date:todayStr())+'" required></div>'+
- '<div class="field"><label>'+(kind==="transfer"?"Kho đi *":"Kho *")+'</label><select id="txf-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(t&&t.warehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>"+
- (kind==="transfer"?'<div class="field"><label>Kho đến *</label><select id="txf-towh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(t&&t.toWarehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>":"")+
+ '<div class="field"><label>'+(kind==="transfer"?"Kho đi *":"Kho *")+'</label><select id="txf-wh">'+DB.warehouses.filter(w=>!w.hidden||(t&&t.warehouseId===w.id)).map(w=>'<option value="'+w.id+'" '+(t&&t.warehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>"+
+ (kind==="transfer"?'<div class="field"><label>Kho đến *</label><select id="txf-towh">'+DB.warehouses.filter(w=>!w.hidden||(t&&t.toWarehouseId===w.id)).map(w=>'<option value="'+w.id+'" '+(t&&t.toWarehouseId===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+"</select></div>":"")+
  (kind!=="transfer"?'<div class="field"><label>'+(kind==="import"?"Nhà cung cấp":"Khách hàng")+' (gõ để tìm, để trống = lẻ)</label>'+comboHTML("txf-partner",t?partnerById(t.partnerId)?.name||"":"",kind==="import"?"Gõ tên nhà cung cấp…":"Gõ tên khách hàng…","partnerAny")+"</div>":"")+
  (kind!=="transfer"?'<div class="field"><label>'+(kind==="return"?"Đã hoàn tiền cho khách (đ)":"Đã thanh toán ngay (đ)")+'</label><input id="txf-paid" type="text" inputmode="numeric" class="amt-inp" value="'+(t?t.paidAmount||0:0)+'"></div>':"")+
  '<div class="field full"><label>Ghi chú</label><input id="txf-note" value="'+esc(t?(t.note||""):"")+'"></div>'+
@@ -1049,6 +1049,7 @@ function vStock(r){const rows=stockRows();
  const whCols=DB.warehouses.filter(w=>!stockWh||w.id===stockWh);
  let sumNhap=0,sumXuat=0,sumTon=0,sumVal=0,sumDau=0;
  rows.forEach(x=>{sumDau+=x.dau;sumNhap+=x.nhap;sumXuat+=x.xuat;sumTon+=x.tot;sumVal+=x.tot*(Number(x.p.cost)||0)});
+ let gvSB=0,gvSD=0;rows.forEach(x=>{const v=x.tot*(Number(x.p.cost)||0);if(pBig(x.p)==="Đồ dùng 1 lần")gvSD+=v;else gvSB+=v});
  const stat=(l,v)=>'<div class="card stat"><div class="sl">'+l+'</div><div class="sv" style="font-size:19px">'+v+"</div></div>";
  const noWhNote=DB.warehouses.length===0?'<div class="trial-banner" style="margin-bottom:12px">Chưa có số liệu tồn kho. Danh sách dưới đây vẫn hiện đủ toàn bộ sản phẩm — bấm nút bút chì ở cột <b>Tồn đầu</b> để nhập tồn đầu kỳ, hoặc nút chỉnh ở cuối dòng để nhập số tồn thực tế: hệ thống tự dùng kho mặc định, <b>không cần tạo kho trước</b>.</div>':"";
  r.innerHTML='<div class="grid stat-grid" style="margin-bottom:14px">'+
@@ -1057,7 +1058,7 @@ function vStock(r){const rows=stockRows();
  stat("Tổng nhập trong kỳ",fmtN(sumNhap))+
  stat("Tổng xuất trong kỳ",fmtN(sumXuat))+
  stat("Tồn cuối kỳ",fmtN(sumTon))+
- stat("Giá trị tồn cuối",fmtMoney(sumVal))+
+ stat("Giá trị tồn cuối",fmtMoney(sumVal))+  stat("Giá trị tồn — Bao bì",fmtMoney(gvSB))+  stat("Giá trị tồn — Đồ dùng 1 lần",fmtMoney(gvSD))+
  "</div>"+
  '<div class="card"><div class="chead">Tồn kho — Báo cáo Xuất Nhập Tồn <span class="badge b-gray">'+rows.length+' sản phẩm</span><span style="flex:1"></span><button class="btn sm" onclick="go(\'stocktake\')">Kiểm kho</button> <button class="btn sm" onclick="stockAdjustHistory()">Lịch sử điều chỉnh</button> <button class="btn sm" onclick="openingStockForm()">Nhập tồn đầu</button> <button class="btn primary sm" onclick="stockAdjustForm()">Chỉnh sửa tồn kho</button></div><div class="cbody">'+noWhNote+
  '<div style="background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.35);border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px"><b>Cách nhập / sửa tồn:</b> cột <b>Tồn đầu</b> có nút bút chì ở từng dòng — bấm vào là nhập hoặc sửa tự do số tồn đầu kỳ theo từng kho (nhập 0 là xóa tồn đầu, tồn đầu không tính vào cột Nhập). Sửa <b>tồn cuối</b> theo kiểm kê thì bấm nút chỉnh ở cuối dòng (hoặc nút <b>“Chỉnh sửa tồn kho”</b> ở trên), nhập <b>số tồn thực tế</b> đếm được rồi ghi lý do — hệ thống tự tạo phiếu điều chỉnh và cập nhật ngay, không cần lập phiếu nhập / xuất. Cả hai cách đều <b>không cần tạo kho trước</b>: chưa có kho thì hệ thống tự dùng kho mặc định. Mọi lần sửa đều lưu trong <b>Lịch sử</b> để đối chiếu.</div>'+
@@ -1139,7 +1140,7 @@ function stockAdjustForm(pid,whPref){
  (p0?'<div class="field" style="margin-bottom:12px"><label>Sản phẩm</label><div style="font-weight:700;font-size:14.5px">'+esc(p0.code)+" — "+esc(p0.name)+'</div><input type="hidden" id="saf-pid" value="'+esc(p0.id)+'"></div>'
      :'<div class="field" style="margin-bottom:12px"><label>Sản phẩm *</label>'+comboHTML("saf-product","","Gõ mã hoặc tên sản phẩm…","product")+"</div>")+
  '<div class="fgrid">'+
- '<div class="field"><label>Kho cần sửa tồn *</label><select id="saf-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(defWh===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+'</select></div>'+
+ '<div class="field"><label>Kho cần sửa tồn *</label><select id="saf-wh">'+DB.warehouses.filter(w=>!w.hidden).map(w=>'<option value="'+w.id+'" '+(defWh===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+'</select></div>'+
  '<div class="field"><label>Ngày điều chỉnh</label><input id="saf-date" type="date" value="'+todayStr()+'"></div>'+
  '<div class="field"><label>Tồn hiện tại tại kho đã chọn</label><div style="font-size:16px;font-weight:800;padding:6px 0" id="saf-cur">—</div></div>'+
  '<div class="field"><label>Tồn tất cả các kho</label><div style="font-size:16px;font-weight:700;padding:6px 0" id="saf-total">—</div></div>'+
@@ -1234,7 +1235,7 @@ function stocktakeForm(){ensureDefaultWarehouse();if(!Array.isArray(DB.stocktake
  '<div style="background:rgba(16,185,129,.09);border:1px solid rgba(16,185,129,.35);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px">Đếm số hàng <b>thật</b> ngoài kho rồi nhập vào cột <b>“Số đếm thực tế”</b> — cột chênh lệch tự tính cho mình. Xong bấm nút <b>“Lưu &amp; áp dụng”</b> ở dưới là số tồn trên máy tự sửa cho khớp số thật, không cần làm gì thêm.</div>'+
  (_hasDraft?'<div style="background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px">Đang mở lại <b>bản kiểm dở dang</b> đã tự lưu — các mặt hàng đã đếm trước đó vẫn còn nguyên. <button type="button" class="btn sm" onclick="discardStDraft()">Xóa nháp, làm mới</button></div>':'')+
  '<div class="fgrid"><div class="field"><label>Ngày kiểm</label><input id="stf-date" type="date" value="'+(_hasDraft&&_draft.date?_draft.date:todayStr())+'"></div>'+
- '<div class="field"><label>Kho kiểm</label><select id="stf-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(defWh===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+'</select></div>'+
+ '<div class="field"><label>Kho kiểm</label><select id="stf-wh">'+DB.warehouses.filter(w=>!w.hidden).map(w=>'<option value="'+w.id+'" '+(defWh===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+'</select></div>'+
  '<div class="field full"><label>Ghi chú (không bắt buộc)</label><input id="stf-note" value="'+(_hasDraft?esc(_draft.note||""):"")+'" placeholder="Ví dụ: kiểm kho cuối tuần, đếm lại khu bao bì…"></div></div>'+
  '<div class="section-title">Danh sách hàng đếm</div>'+
  '<div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th style="text-align:right">Tồn trên máy</th><th>Số đếm thực tế *</th><th style="text-align:right">Chênh lệch</th><th></th></tr></thead><tbody id="stLineRows"></tbody></table></div>'+
@@ -1312,7 +1313,7 @@ function openingStockForm(pid,whPref){
  (p0?'<div class="field" style="margin-bottom:12px"><label>Sản phẩm</label><div style="font-weight:700;font-size:14.5px">'+esc(p0.code)+" — "+esc(p0.name)+'</div><input type="hidden" id="sof-pid" value="'+esc(p0.id)+'"></div>'
      :'<div class="field" style="margin-bottom:12px"><label>Sản phẩm *</label>'+comboHTML("sof-product","","Gõ mã hoặc tên sản phẩm…","product")+"</div>")+
  '<div class="fgrid">'+
- '<div class="field"><label>Kho *</label><select id="sof-wh">'+DB.warehouses.map(w=>'<option value="'+w.id+'" '+(defWh===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+'</select></div>'+
+ '<div class="field"><label>Kho *</label><select id="sof-wh">'+DB.warehouses.filter(w=>!w.hidden).map(w=>'<option value="'+w.id+'" '+(defWh===w.id?"selected":"")+">"+esc(w.code+" — "+w.name)+"</option>").join("")+'</select></div>'+
  '<div class="field"><label>Ngày tồn đầu</label><input id="sof-date" type="date" value="'+esc(td0?td0.date:prevMonthEndStr())+'"></div>'+
  '<div class="field"><label>Tồn đầu hiện tại tại kho đã chọn</label><div style="font-size:16px;font-weight:800;padding:6px 0" id="sof-cur">—</div></div>'+
  '<div class="field"><label>Số tồn đầu mới *</label><input id="sof-qty" type="number" min="0" step="any" required placeholder="Ví dụ: 100"></div>'+
@@ -2399,7 +2400,7 @@ function vXlImport(r){
   +'<div class="xl-desc">'+desc+'</div>'+chips(cols)+(extra||"")
   +'<div class="xl-actions">'+drop(kind,id)+'<button class="btn xl-tpl" onclick="xlTemplate(\''+kind+'\')">⬇ Tải file mẫu để điền theo</button></div>'
   +xlReportHtml(rep)+'</div>';
- const whOpts=DB.warehouses.map(w=>'<option value="'+w.id+'">'+esc(w.name)+'</option>').join("");
+ const whOpts=DB.warehouses.filter(w=>!w.hidden).map(w=>'<option value="'+w.id+'">'+esc(w.name)+'</option>').join("");
  const khoExtra=DB.warehouses.length
   ?'<div class="xl-opts"><div class="field"><label>Nhập vào kho</label><select id="xlKhoWh">'+whOpts+'</select></div><div class="field"><label>Trạng thái phiếu sau khi nhập</label><select id="xlKhoStatus"><option value="draft">Chờ duyệt — kiểm tra rồi duyệt sau</option><option value="approved">Duyệt luôn — cộng tồn ngay</option></select></div></div>'
   :'<div class="xl-opts" style="color:#b91c1c;font-size:12.5px">Chưa có kho nào — tạo kho ở mục Kho hàng trước.</div>';
