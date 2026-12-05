@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.04-01">
+<meta name="app-build" content="2026.12.05-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -819,6 +819,7 @@ function vTxList(r){const kind=txKind();if(!kind){vVouchers(r);return}
  let rows=DB.txs.filter(t=>t.type===kind);
  rows=rows.filter(t=>(!txStatusFilter||t.status===txStatusFilter)&&(!txQ||fold(t.code).includes(fold(txQ))||fold(partnerById(t.partnerId)?.name||"").includes(fold(txQ))));
  if(kind==="export"&&txDeliveryFilter)rows=rows.filter(t=>t.status==="approved"&&(t.deliveryStatus||"pending")===txDeliveryFilter);
+ rows.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.code||"").localeCompare(String(a.code||"")));
  const pg=paginate("tx",rows,15);
  const newLabel=kind==="import"?"Lập phiếu nhập":kind==="export"?"Lập phiếu xuất":kind==="return"?"Lập phiếu trả hàng":"Lập phiếu chuyển";
  r.innerHTML='<div class="card"><div class="chead">'+txTypeLabel(kind)+' <span class="badge b-gray">'+rows.length+' phiếu</span><span style="flex:1"></span><button class="btn sm" onclick="exportTxCSV(\''+kind+'\')">Xuất Excel (CSV)</button> <button class="btn primary sm" onclick="txForm(\''+kind+'\')">+ '+newLabel+"</button></div><div class=\"cbody\">"+
@@ -997,6 +998,7 @@ function delivSet(f){delivFilter=f;render()}
 /* ---- vouchers overview ---- */
 function vVouchers(r){let rows=DB.txs.filter(t=>!txQ||fold(t.code).includes(fold(txQ)));
  if(txStatusFilter)rows=rows.filter(t=>t.status===txStatusFilter);
+ rows.sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(b.code||"").localeCompare(String(a.code||"")));
  const pg=paginate("txall",rows,15);
  r.innerHTML='<div class="card"><div class="chead">Quản lý phiếu <span class="badge b-gray">'+rows.length+'</span></div><div class="cbody">'+
  '<div class="toolbar"><div class="grow"><input id="vq" placeholder="Tìm theo số phiếu…" value="'+esc(txQ)+'"></div>'+
