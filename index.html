@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.08-02">
+<meta name="app-build" content="2026.12.08-03">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1923,10 +1923,10 @@ function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const pape
  const dmy=(d.date||"").slice(8,10)+"/"+(d.date||"").slice(5,7)+"/"+(d.date||"").slice(2,4)+(()=>{const t=d.updatedAt?new Date(d.updatedAt):null;return t&&!isNaN(t)?" "+String((t.getUTCHours()+7)%24).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0"):""})();
  const nL=(d.lines||[]).length;
  const sfit=paper==="A4"?(nL>32?"sfit3":nL>20?"sfit2":nL>16?"sfit1":""):"";
- const skuInline=paper==="A4"&&nL>16;
- const sfitCss=sfit==="sfit1"?'.sapo{font-size:13px}.sapo table{font-size:13px}.sapo td:nth-child(2){font-size:13px}.sapo th,.sapo td{padding:2px 5px;line-height:1.25}.sapo .signs .sp{height:24px}':sfit==="sfit2"?'.sapo{font-size:12px}.sapo table{font-size:12px}.sapo td:nth-child(2){font-size:12px}.sapo th,.sapo td{padding:1px 4px;line-height:1.2}.sapo .signs .sp{height:18px}':sfit==="sfit3"?'.sapo{font-size:11.5px}.sapo table{font-size:11px}.sapo td:nth-child(2){font-size:11px}.sapo th,.sapo td{padding:1px 4px;line-height:1.15}.sapo h2{font-size:16px}.sapo .signs .sp{height:12px}':"";
- const signsMt=sfit==="sfit3"?"10px":sfit==="sfit2"?"14px":sfit?"22px":"34px";
- const infoLh=sfit==="sfit3"?"1.4":sfit==="sfit2"?"1.5":"1.75";
+ const skuInline=paper==="A4"&&nL>20;
+ const sfitCss=sfit==="sfit1"?'.sapo{font-size:12.5px}.sapo table{font-size:12.5px}.sapo td:nth-child(2){font-size:12.5px}.sapo td:nth-child(2) div{font-size:10.5px !important}.sapo th,.sapo td{padding:2px 4px;line-height:1.2}.sapo .signs .sp{height:20px}':sfit==="sfit2"?'.sapo{font-size:12px}.sapo table{font-size:12px}.sapo td:nth-child(2){font-size:12px}.sapo th,.sapo td{padding:1px 4px;line-height:1.2}.sapo .signs .sp{height:18px}':sfit==="sfit3"?'.sapo{font-size:11.5px}.sapo table{font-size:11px}.sapo td:nth-child(2){font-size:11px}.sapo th,.sapo td{padding:1px 4px;line-height:1.15}.sapo h2{font-size:16px}.sapo .signs .sp{height:12px}':"";
+ const signsMt=sfit==="sfit3"?"10px":sfit==="sfit2"?"14px":sfit?"18px":"34px";
+ const infoLh=sfit==="sfit3"?"1.4":sfit?"1.5":"1.75";
  const rows=(d.lines||[]).map((l,i)=>{const pr=prodById(l.productId);const lb="";
  return '<tr><td class="c"'+lb+'>'+(i+1)+'</td><td class="c"'+lb+'>'+esc(pr?pr.name:"")+(pr&&pr.code?(skuInline?' <span style="font-size:10.5px">(SKU: '+esc(pr.code)+')</span>':'<div style="font-size:'+(paper==="A5"?"9.5px":"12px")+'">SKU: '+esc(pr.code)+'</div>'):"")+'</td><td class="c"'+lb+'>'+fmtN(l.qty)+'</td><td class="c"'+lb+'>'+fmtM(l.price)+'đ</td><td class="c"'+lb+'>'+fmtM(l.qty*l.price)+'đ</td></tr>'}).join("");
  const sumRow=(lb,val)=>'<div style="display:flex;justify-content:space-between;margin-top:3px"><span>'+lb+'</span><span>'+val+'</span></div>';
