@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.05-03">
+<meta name="app-build" content="2026.12.08-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -188,6 +188,22 @@ tr.line-over td{background:rgba(239,68,68,.07)}
 .sheet.big td.r{font-size:15.5px;font-weight:700}
 .sheet.big .ptotals{font-size:16px;line-height:1.7}
 .sheet.big .signs{font-size:13px}
+.sheet.fit1 table{font-size:13px}
+.sheet.fit1 th,.sheet.fit1 td{padding:3px 5px}
+.sheet.fit1 .signs .sp{height:40px}
+.sheet.fit2 table{font-size:11.5px}
+.sheet.fit2 th,.sheet.fit2 td{padding:1px 4px;line-height:1.2}
+.sheet.fit2 .signs{margin-top:8px}
+.sheet.fit2 .signs .sp{height:20px}
+.sheet.fit2 h2{font-size:18px}
+.sheet.fit2 .ptotals{font-size:13.5px;line-height:1.5}
+.sheet.fit3 table{font-size:10.5px}
+.sheet.fit3 th,.sheet.fit3 td{padding:1px 4px;line-height:1.1}
+.sheet.fit3 .signs{margin-top:6px}
+.sheet.fit3 .signs .sp{height:10px}
+.sheet.fit3 h2{font-size:15px;margin:4px 0 2px}
+.sheet.fit3 .sub{margin-bottom:2px;font-size:11px}
+.sheet.fit3 .ptotals{font-size:11.5px;line-height:1.35}
 @media (max-width:860px){
   .sidebar{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .22s ease;box-shadow:0 0 40px rgba(0,0,0,.35)}
   .sidebar.open{transform:none}
@@ -230,7 +246,7 @@ html,body{overflow-x:hidden;overflow-x:clip;overscroll-behavior:none}
 .co-bar,.co-sheet,.co-sheet-bg{display:none}
 @media (max-width:900px){
  #docForm{padding-bottom:78px}
- #docForm .co-list{max-height:calc(100dvh - 305px);min-height:170px}
+ #docForm .co-list,#docForm .co-grid{max-height:calc(100dvh - 305px);min-height:170px}
  .co-bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:64;background:var(--card);border-top:1px solid var(--border);padding:10px 12px calc(10px + env(safe-area-inset-bottom));align-items:center;gap:10px;box-shadow:0 -6px 18px rgba(2,6,23,.10)}
  .co-bar-info{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .co-bar-info b{display:block;font-size:16px;color:var(--text)}
@@ -1926,13 +1942,13 @@ function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const pape
  +'<div class="print-controls" style="text-align:center;margin-top:10px;font-family:Inter,sans-serif;font-size:12px">Dạng in: <button onclick="printPDF(\''+id+'\')">📄 In PDF</button> · Khổ giấy: <button onclick="setDocPaper(\''+id+'\',\'A5\')">A5 (chữ to)</button> <button onclick="setDocPaper(\''+id+'\',\'A4\')">A4</button> — chọn xong bấm In của trình duyệt (Ctrl+P) hoặc nút In bên dưới. <button onclick="doPrint()">In ngay</button><div style="margin-top:5px">In PDF: bấm nút PDF rồi trong hộp thoại in chọn “Lưu dưới dạng PDF”. Khổ A5 chữ đã phóng to cho dễ nhìn.</div></div>';
  toast("Đã mở bản in "+d.code+" (khổ "+paper+"). Bấm Ctrl+P hoặc nút In ngay trong bản in nếu chưa thấy hộp thoại in.");doPrint()}
 function printDoc(id){const d=DB.docs.find(x=>x.id===id);if(!d)return;
- if((d.kind==="order"||d.kind==="invoice")&&(docPaper[id]||"A5")!=="A4"){printDocSapo(d);return}
- const isInv=d.kind==="invoice";const isOrder=d.kind==="order";const paper=docPaper[id]||(isInv?"A5":"A4");
+ if((d.kind==="order"||d.kind==="invoice")&&(docPaper[id]||"A4")!=="A4"){printDocSapo(d);return}
+ const isInv=d.kind==="invoice";const isOrder=d.kind==="order";const paper=docPaper[id]||"A4";
  const title=d.kind==="quote"?"Báo giá":d.kind==="order"?"Đơn đặt hàng":"Hóa đơn bán hàng (nội bộ)";
- const tot=docTotal(d);const qtySum=(d.lines||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);
+ const tot=docTotal(d);const qtySum=(d.lines||[]).reduce((a,l)=>a+(Number(l.qty)||0),0);const fitCls=paper==="A4"?((d.lines||[]).length>36?" fit3":(d.lines||[]).length>26?" fit2":(d.lines||[]).length>16?" fit1":""):"";
  /* Đơn đặt hàng: bỏ tên công ty, bỏ Lịch sử thanh toán, bỏ Bằng chữ, bỏ cột ký Giám đốc; chữ to hơn (class big).
     Hóa đơn A5 giữ nguyên mọi nội dung, chỉ tăng cỡ chữ qua class a5. */
- $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:'+(paper==="A5"?"0.6cm":"1.2cm")+'}</style><div class="sheet'+(paper==="A5"?" a5":"")+(isOrder?" big":"")+'">'+sheetHead(title,d.code,d.date,isOrder)+
+ $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:'+(paper==="A5"?"0.6cm":fitCls===" fit3"?"0.7cm":fitCls?"0.9cm":"1.2cm")+'}</style><div class="sheet'+(paper==="A5"?" a5":"")+(isOrder?" big":"")+fitCls+'">'+sheetHead(title,d.code,d.date,isOrder)+
  '<div style="margin-bottom:8px">Khách hàng: <b>'+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+"</b>"+
  (partnerById(d.partnerId)?.phone?" · ĐT: "+esc(partnerById(d.partnerId).phone):"")+
  (d.kind==="quote"&&d.validUntil?"<br>Hiệu lực báo giá đến: "+fmtDate(d.validUntil):"")+
@@ -2585,14 +2601,13 @@ let coFilter="";
 let coWh="";
 function coGridRender(){const grid=document.getElementById("coGrid");if(!grid)return;
  const q=fold(coFilter||"");
- if(!q){grid.innerHTML='';const n0=document.getElementById("coGridNote");if(n0)n0.textContent="";return}
  const sm=stockMap();
- const list0=allProducts().filter(p=>nameMatch(p.name,coFilter)||fold(p.code||"").includes(q)||fold(p.alias||"").includes(q));
- const total=list0.length;const list=list0.slice(0,500);
+ const list0=allProducts().filter(p=>!q||nameMatch(p.name,coFilter)||fold(p.code||"").includes(q)||fold(p.alias||"").includes(q));
+ const total=list0.length;const list=list0.slice(0,60);
  grid.innerHTML=list.map(p=>{const st=DB.warehouses.reduce((a,w)=>a+Number(sm[w.id+"|"+p.id]||0),0);const out=st<=0;
-  return '<div class="co-item'+(out?" out":"")+'" onclick="coAdd(\''+p.id+'\')"><div class="co-item-main"><div class="co-item-name">'+esc(p.name)+'</div><div class="co-item-sub">'+esc(p.code||"")+' · '+esc(p.unit||"")+' · '+esc(pSub(p))+'</div></div><div class="co-item-right"><div class="co-item-price">'+fmtMoney(p.price)+'</div><div class="co-item-stock">'+(out?"Hết hàng":"Có thể bán: <b>"+fmtN(st)+"</b>")+'</div></div></div>'}).join("")
-  ||'<div style="color:var(--muted);font-size:13px;padding:12px">Không tìm thấy sản phẩm nào khớp — thử gõ tên/mã khác.</div>';
- const note=document.getElementById("coGridNote");if(note)note.textContent="Đang hiện "+list.length+" / "+total+" sản phẩm · Bấm vào 1 dòng để thêm vào đơn, bấm tiếp để cộng thêm 1."}
+  return '<div class="co-card'+(out?" out":"")+'" onclick="coAdd(\''+p.id+'\')"><div class="co-thumb">'+esc((p.name||"?").trim().charAt(0).toUpperCase())+'</div><div class="co-nm">'+esc(p.name)+'</div><div class="co-cd">'+esc(p.code||"")+'</div><div class="co-row"><span class="co-pr">'+fmtMoney(p.price)+'</span><span class="co-badge'+(out?" out":"")+'">'+(out?"Hết hàng":"Còn "+fmtN(st)+" "+esc(p.unit||""))+'</span></div></div>'}).join("")
+  ||'<div style="grid-column:1/-1;color:var(--muted);font-size:13px;padding:10px">Không tìm thấy sản phẩm nào khớp — thử gõ tên/mã khác.</div>';
+ const note=document.getElementById("coGridNote");if(note)note.textContent="Đang hiện "+list.length+" / "+total+" sản phẩm · Bấm vào thẻ để thêm vào đơn, bấm tiếp để cộng thêm 1."}
 function coAdd(pid){const p=prodById(pid);if(!p)return;
  const ex=formLines.find(l=>String(l.productId)===String(pid));
  if(ex)ex.qty=(Number(ex.qty)||0)+1;
@@ -2602,7 +2617,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  const openQuotes=DB.docs.filter(x=>x.kind==="quote"&&["draft","sent","accepted"].includes(x.status));
  r.innerHTML='<form id="docForm"><input type="hidden" id="docf-kind" value="order"><div class="co-layout">'
  +'<div class="co-main">'
- +'<div class="card co-sec"><div class="co-sec-t">🧺 Chọn hàng vào đơn</div><div style="margin-bottom:10px">'+comboHTML("co-add","","Gõ mã hoặc tên sản phẩm để tìm nhanh…","product")+'</div><div class="co-list" id="coGrid"></div><div class="co-note" id="coGridNote"></div></div>'
+ +'<div class="card co-sec"><div class="co-sec-t">🧺 Chọn hàng vào đơn</div><div style="margin-bottom:10px">'+comboHTML("co-add","","Gõ mã hoặc tên sản phẩm để tìm nhanh…","product")+'</div><div class="co-grid" id="coGrid"></div><div class="co-note" id="coGridNote"></div></div>'
  +'<div class="card co-sec co-lines-card"><div class="co-sec-t">📋 Dòng hàng trong đơn</div><div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá bán</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div><button type="button" class="btn sm" style="margin-top:10px" onclick="addLine(\'sales\')">+ Thêm dòng trống</button>'
  +'<div class="totals"><div class="trow"><span>Cộng tiền hàng:</span><span id="formTotal">0 đ</span></div><div class="trow grand"><span>Tổng thanh toán:</span><span id="docGrand">0 đ</span></div></div></div>'
  +'</div>'
