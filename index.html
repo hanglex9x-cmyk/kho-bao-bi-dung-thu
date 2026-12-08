@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.08-04">
+<meta name="app-build" content="2026.12.08-05">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1923,12 +1923,12 @@ function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const pape
  const dmy=(d.date||"").slice(8,10)+"/"+(d.date||"").slice(5,7)+"/"+(d.date||"").slice(2,4)+(()=>{const t=d.updatedAt?new Date(d.updatedAt):null;return t&&!isNaN(t)?" "+String((t.getUTCHours()+7)%24).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0"):""})();
  const nL=(d.lines||[]).length;
  const rows=(d.lines||[]).map((l,i)=>{const pr=prodById(l.productId);const lb="";
- return '<tr><td class="c"'+lb+'>'+(i+1)+'</td><td class="c"'+lb+'>'+esc(pr?pr.name:"")+(pr&&pr.code?'<div style="font-size:9.5px">SKU: '+esc(pr.code)+'</div>':"")+'</td><td class="c"'+lb+'>'+fmtN(l.qty)+'</td><td class="c"'+lb+'>'+fmtM(l.price)+'đ</td><td class="c"'+lb+'>'+fmtM(l.qty*l.price)+'đ</td></tr>'}).join("");
+ return '<tr><td class="c"'+lb+'>'+(i+1)+'</td><td class="c"'+lb+'>'+esc(pr?pr.name:"")+(pr&&pr.code?'<div style="font-size:'+(paper==="A5"?"11px":"9.5px")+'">SKU: '+esc(pr.code)+'</div>':"")+'</td><td class="c"'+lb+'>'+fmtN(l.qty)+'</td><td class="c"'+lb+'>'+fmtM(l.price)+'đ</td><td class="c"'+lb+'>'+fmtM(l.qty*l.price)+'đ</td></tr>'}).join("");
  const sumRow=(lb,val)=>'<div style="display:flex;justify-content:space-between;margin-top:3px"><span>'+lb+'</span><span>'+val+'</span></div>';
- $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:'+(paper==="A5"?"0.6cm":"1.0cm")+'}.sapo{font-family:Arial,Helvetica,sans-serif;font-size:'+(paper==="A5"?"14px":"14px")+'}.sapo h2{font-size:22px;font-family:Arial,Helvetica,sans-serif}.sapo table{font-size:'+(paper==="A5"?"14px":"14px")+'}.sapo td:nth-child(2){font-size:'+(paper==="A5"?"14px":"14px")+'}.sapo table{border-collapse:collapse;width:100%;line-height:1.25}.sapo th,.sapo td{border:1px solid #000!important;padding:6px 7px}'+'.sapo .signs{margin-top:12px}.sapo .signs .sp{height:32px}'+'.sapo tr.trow td{border-top:2px dashed #000!important}'+'</style><div class="sheet sapo">' 
+ $("#printArea").innerHTML='<style>@page{size:'+paper+' portrait;margin:'+(paper==="A5"?"0.6cm":"1.0cm")+'}.sapo{font-family:Arial,Helvetica,sans-serif;font-size:'+(paper==="A5"?"16px":"14px")+'}.sapo h2{font-size:'+(paper==="A5"?"26px":"22px")+';font-family:Arial,Helvetica,sans-serif}.sapo table{font-size:'+(paper==="A5"?"16px":"14px")+'}.sapo td:nth-child(2){font-size:'+(paper==="A5"?"16px":"14px")+'}.sapo table{border-collapse:collapse;width:100%;line-height:1.25}.sapo th,.sapo td{border:1px solid #000!important;padding:'+(paper==="A5"?"8px 8px":"6px 7px")+'}'+(paper==="A5"?'.sapo .signs{margin-top:12px}.sapo .signs .sp{height:40px}':'.sapo .signs{margin-top:12px}.sapo .signs .sp{height:32px}')+'.sapo tr.trow td{border-top:2px dashed #000!important}'+'</style><div class="sheet sapo">' 
  +'<h2 style="text-align:center;margin:6px 0 14px">'+title+'</h2>'
  +'<div style="line-height:1.75;margin-bottom:10px"><b>Tên KH:</b> '+esc(p?p.name:"Khách lẻ")+'<br><b>SĐT:</b> '+esc(p?(p.phone||""):"")+'<br><b>Đ/c giao hàng:</b> '+esc(p?(p.address||""):"")+'<br><b>Ngày đặt hàng:</b> '+dmy+'</div>'
- +'<table><thead><tr><th style="width:'+(paper==="A5"?"38px":"44px")+'">STT</th><th>Sản phẩm</th><th style="width:'+(paper==="A5"?"56px":"64px")+'">SL</th><th style="width:'+(paper==="A5"?"96px":"110px")+'">Đơn giá</th><th style="width:'+(paper==="A5"?"112px":"130px")+'">Thành tiền</th></tr></thead><tbody>'+rows
+ +'<table><thead><tr><th style="width:'+(paper==="A5"?"42px":"44px")+'">STT</th><th>Sản phẩm</th><th style="width:'+(paper==="A5"?"64px":"64px")+'">SL</th><th style="width:'+(paper==="A5"?"108px":"110px")+'">Đơn giá</th><th style="width:'+(paper==="A5"?"126px":"130px")+'">Thành tiền</th></tr></thead><tbody>'+rows
  +'<tr class="trow"><td colspan="2"></td><td class="c"><b>'+fmtN(qtySum)+'</b></td><td colspan="2"></td></tr>'+'</tbody></table>' 
  +'<div style="margin-top:12px">'
  +((d.discount||0)>0?sumRow("Chiết khấu","-"+fmtM(d.discount)+"đ"):"")
