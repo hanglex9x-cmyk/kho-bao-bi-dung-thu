@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.08-10">
+<meta name="app-build" content="2026.12.10-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -890,6 +890,20 @@ function totalStockOf(pid){const sm=stockMap();let t=0;DB.warehouses.forEach(w=>
 function findOverStock(lines,mode,whId){const need={};(lines||[]).forEach(l=>{if(l&&l.productId)need[String(l.productId)]=(need[String(l.productId)]||0)+(Number(l.qty)||0)});
  for(const pid of Object.keys(need)){const p=prodById(pid);if(!p)continue;const avail=mode==="wh"?stockOf(whId,pid):totalStockOf(pid);if(need[pid]-avail>1e-6)return{p,avail,need:need[pid]}}return null}
 function allowNeg(){return !!(DB.settings&&DB.settings.allowNegSell)}
+/* ===== GIU HANG THEO DON (chot cua sep 10/12): hang da nam trong don hang chua xuat kho
+   (nhap / da xac nhan) thi tinh nhu da ban — don sau khong danh them duoc nua.
+   Phan da xuat mot phan cua don duoc tru lai (ton kho da tru phan do roi). ===== */
+let formDocEditId=null;
+function exportedQtyForDoc(doc){const m={};const ids=new Set([doc.exportTxId].concat(doc.exportTxIds||[]).filter(Boolean));
+ DB.txs.forEach(t=>{if(t.type!=="export"||t.status!=="approved")return;if(t.docId!==doc.id&&!ids.has(t.id))return;(t.lines||[]).forEach(l=>{const k=String(l.productId);m[k]=(m[k]||0)+(Number(l.qty)||0)})});return m}
+function reservedQty(pid,excludeDocId){let r=0;const key=String(pid);
+ DB.docs.forEach(dc=>{if(dc.kind!=="order")return;if(dc.status!=="draft"&&dc.status!=="confirmed")return;if(excludeDocId&&dc.id===excludeDocId)return;
+  let held=0;(dc.lines||[]).forEach(l=>{if(String(l.productId)===key)held+=Number(l.qty)||0});
+  if(held>0){held-=(exportedQtyForDoc(dc)[key]||0);if(held>0)r+=held}});
+ return r}
+function availForOrder(pid,excludeDocId){return totalStockOf(pid)-reservedQty(pid,excludeDocId)}
+function findOverReserved(lines,excludeDocId){const need={};(lines||[]).forEach(l=>{if(l&&l.productId)need[String(l.productId)]=(need[String(l.productId)]||0)+(Number(l.qty)||0)});
+ for(const pid of Object.keys(need)){const p=prodById(pid);if(!p)continue;const stock=totalStockOf(pid);const res=reservedQty(pid,excludeDocId);const avail=stock-res;if(res>0&&need[pid]-avail>1e-6)return{p,avail,need:need[pid],stock,res}}return null}
 function zeroPriceNames(lines){const seen={},out=[];(lines||[]).forEach(l=>{if(l&&l.productId&&!(Number(l.price)>0)&&!seen[l.productId]){seen[l.productId]=1;const p=prodById(l.productId);out.push(p?p.name:String(l.productId))}});return out}
 function stockCheckMode(kind){if(kind==="export"||kind==="transfer")return "wh";
  if(kind==="sales"){const dk=$("#docf-kind");return dk&&dk.value==="order"?($("#coWhSel")?"wh":"total"):null}return null}
@@ -899,10 +913,11 @@ function refreshLineStocks(kind){const mode=stockCheckMode(kind);const tb=$("#li
  formLines.forEach((l,i)=>{const row=tb.querySelector('[data-li="'+i+'"]');if(!row)return;const lab=row.querySelector(".lstock");if(!lab)return;
   row.classList.remove("line-over");const qEl=row.querySelector(".lq");if(qEl)qEl.style.borderColor="";
   if(!mode||!l.productId){lab.textContent="";lab.className="lstock";const h0=row.querySelector(".stk-hint");if(h0){h0.textContent="";h0.className="stk-hint"}return}
-  const p=prodById(l.productId);const avail=mode==="wh"?stockOf(whId,l.productId):totalStockOf(l.productId);
+  const p=prodById(l.productId);let avail=mode==="wh"?stockOf(whId,l.productId):totalStockOf(l.productId);
+  let held=0;if(kind==="sales"){held=reservedQty(l.productId,formDocEditId);avail=avail-held}
   const key=String(l.productId);cum[key]=(cum[key]||0)+(Number(l.qty)||0);
   const over=cum[key]-avail>1e-6;
-  lab.textContent="Còn: "+fmtN(avail)+(p?" "+p.unit:"")+(over?" — không đủ! Đang cần "+fmtN(cum[key]):"");
+  lab.textContent=(kind==="sales"&&held>0?("Kho còn: "+fmtN(avail+held)+(p?" "+p.unit:"")+" · Đã có đơn giữ: "+fmtN(held)+" · Có thể bán: "+fmtN(avail)):"Còn: "+fmtN(avail)+(p?" "+p.unit:""))+(over?" — không đủ! Đang cần "+fmtN(cum[key]):"");
   lab.className="lstock "+(over?"over":"ok");
   const hint=row.querySelector(".stk-hint");if(hint){hint.textContent=(over?"Chỉ còn: ":"Có thể bán: ")+fmtN(avail)+(p?" "+p.unit:"");hint.className="stk-hint show"+(over?" over":"")}
   if(over){row.classList.add("line-over");if(qEl)qEl.style.borderColor="#ef4444"}})}
@@ -1443,7 +1458,7 @@ function orderEditState(d){
  return{ok:true,draftExports:txs}}
 /* ---- sales doc form ---- */
 let docQuoteSource=null; // quote id chosen in order form
-function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===editId):null;
+function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===editId):null;formDocEditId=d?d.id:null;
  if(editId&&typeof VIEW!=="undefined"&&VIEW==="createorder")go("sales");
  if(d&&kind==="order"){const _es=orderEditState(d);if(!_es.ok){toast(_es.reason,true);return}}
  docQuoteSource=null;
@@ -1460,7 +1475,7 @@ function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===
  '<div class="field"><label>Khách hàng</label>'+comboHTML("docf-partner",base?partnerById(base.partnerId)?.name||"":"","Gõ tên khách — để trống = Khách lẻ (trả ngay)","partner")+'<button type="button" class="btn sm" id="addCustBtn" style="margin-top:6px" onclick="document.getElementById(\'newCustWrap\').hidden=false;this.style.display=\'none\';document.getElementById(\'nc-name\').focus()">+ Thêm khách hàng mới</button></div>'+'<div class="field full" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px">'+'<div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div>'+'<div class="fgrid">'+'<div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div>'+'<div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div>'+'<div class="field"><label>Địa chỉ</label><input id="nc-addr"></div>'+'<div class="field"><label>Ghi chú</label><input id="nc-note"></div>'+'</div><div style="margin-top:8px;display:flex;gap:8px">'+'<button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button>'+'<button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button>'+'</div></div></div>'+
  '<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="'+(base?base.discount||0:0)+'"></div>'+
  '<div class="field full"><label>Ghi chú</label><input id="docf-note" value="'+esc(base?(base.note||""):"")+'"></div>'+
- (kind==="order"?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Đơn không được bán quá số hàng còn trong kho: mỗi dòng hiện <b>“Còn: X”</b> ngay dưới tên hàng — dòng nào thiếu hàng sẽ đỏ lên và không lưu được. Hàng chưa có tồn thì vào mục <b>Tồn kho</b> nhập tồn đầu trước.</div></div>':"")+
+ (kind==="order"?'<div class="field full"><div style="background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:8px 10px;font-size:12.5px">Đơn không được bán quá số hàng <b>có thể bán</b>: mỗi dòng hiện số còn bán được ngay dưới tên hàng — đã trừ phần hàng có đơn khác giữ (chưa xuất kho); dòng nào thiếu hàng sẽ đỏ lên và không lưu được. Hàng chưa có tồn thì vào mục <b>Tồn kho</b> nhập tồn đầu trước.</div></div>':"")+
  (d&&kind==="order"&&DB.docs.some(x=>x.kind==="invoice"&&x.sourceId===d.id&&x.status!=="cancelled")?'<div class="field full"><div style="background:rgba(220,38,38,.08);border:1px solid rgba(220,38,38,.4);border-radius:8px;padding:8px 10px;font-size:12.5px">Đơn này <b>đã xuất hóa đơn nội bộ</b> — sửa đơn sẽ không tự sửa hóa đơn, nhớ kiểm tra lại hóa đơn sau khi sửa.</div></div>':"")+
  '</div><div class="section-title">Dòng hàng</div>'+
  '<div class="tbl-wrap"><table class="lines-tbl"><thead><tr><th>Mặt hàng *</th><th>Số lượng</th><th>ĐVT</th><th>Đơn giá bán</th><th style="text-align:right">Thành tiền</th><th></th></tr></thead><tbody id="lineRows"></tbody></table></div>'+
@@ -1491,7 +1506,8 @@ function saveDocForm(kind,d,withInvoice){const{lines,bad}=collectLines();
  const pin=$("#docf-partner");const partner=pin.value.trim()?resolvePartner(pin,true):null;
  const discount=parseAmt($("#docDiscount").value);
  const sub=lines.reduce((s,l)=>s+l.qty*l.price,0);if(discount>sub){toast("Chiết khấu vượt tổng tiền hàng.",true);return}
- if(kind==="order"){const _wEl=$("#coWhSel");const ov=findOverStock(lines,_wEl?"wh":"total",_wEl?_wEl.value:"");if(ov&&!allowNeg()){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", đơn cần "+fmtN(ov.need)+". Hãy giảm số lượng, hoặc nhập hàng / nhập tồn đầu ở mục Tồn kho trước.",true);return}}
+ if(kind==="order"){const rv=findOverReserved(lines,d?d.id:null);if(rv){toast("Không đánh thêm được: "+rv.p.name+" — kho còn "+fmtN(rv.stock)+" "+rv.p.unit+", đã có đơn khác giữ "+fmtN(rv.res)+" "+rv.p.unit+", chỉ còn bán được "+fmtN(Math.max(0,rv.avail))+" "+rv.p.unit+", mà đơn này cần "+fmtN(rv.need)+" "+rv.p.unit+". Muốn bán tiếp phải xuất kho hoặc hủy đơn đang giữ trước.",true);return}
+ const _wEl=$("#coWhSel");const ov=findOverStock(lines,_wEl?"wh":"total",_wEl?_wEl.value:"");if(ov&&!allowNeg()){toast("Không đủ hàng: "+ov.p.name+" — trong kho chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+", đơn cần "+fmtN(ov.need)+". Hãy giảm số lượng, hoặc nhập hàng / nhập tồn đầu ở mục Tồn kho trước.",true);return}}
  /* không chọn khách = KHÁCH LẺ: coi như trả đủ tiền mặt ngay, không theo dõi công nợ */
  const walkIn=(kind==="order"||kind==="invoice")&&!partner;
  const data={date:$("#docf-date").value,partnerId:partner?partner.id:"",discount,note:$("#docf-note").value.trim(),lines};if(kind==="order"){const _wEl2=$("#coWhSel");if(_wEl2&&_wEl2.value)data.warehouseId=_wEl2.value}
@@ -1525,6 +1541,7 @@ function convertDoc(id,target){const src=DB.docs.find(x=>x.id===id);if(!src)retu
   DB.docs.unshift(inv);logAct("Xuất hóa đơn nội bộ",src.code+" → "+inv.code);save();return inv}
  if(target==="order"){if(src.kind!=="quote")return null;
   if(!["draft","sent","accepted"].includes(src.status)){toast("Báo giá không còn mở để chuyển thành đơn hàng.",true);return null}
+  const rv2=findOverReserved(src.lines,null);if(rv2){toast("Chưa chuyển được: "+rv2.p.name+" — kho còn "+fmtN(rv2.stock)+" "+rv2.p.unit+", đã có đơn khác giữ "+fmtN(rv2.res)+" "+rv2.p.unit+", chỉ còn bán được "+fmtN(Math.max(0,rv2.avail))+" "+rv2.p.unit+", báo giá cần "+fmtN(rv2.need)+" "+rv2.p.unit+".",true);return null}
   const ov=findOverStock(src.lines,"total");if(ov){toast("Chưa chuyển được: "+ov.p.name+" chỉ còn "+fmtN(ov.avail)+" "+ov.p.unit+" trong kho, báo giá cần "+fmtN(ov.need)+".",true);return null}
   const o={id:uid(),code:nextCode("DH"),kind:"order",status:"confirmed",date:todayStr(),partnerId:src.partnerId,discount:src.discount||0,note:src.note||"",validUntil:"",sourceId:src.id,exportTxId:"",lines:src.lines.map(l=>Object.assign({},l))};
   src.status="converted";DB.docs.unshift(o);logAct("Chuyển báo giá thành đơn hàng",src.code+" → "+o.code);save();return o}
@@ -2035,7 +2052,7 @@ function confirmOrderDelivered(id){const d=DB.docs.find(x=>x.id===id);if(!d)retu
 function orderDeliveryBadge(d){const od=orderDelivery(d);return od?'<span class="badge '+od.cls+'">'+od.label+"</span>":"—"}
 
 /* ---------- Thu chi: unified cash ledger ---------- */
-let cfMonth="",cfType="",cfQ="",cfSource="";let cfSel=new Set(),cfPageIds=[];
+let cfMonth="",cfDay="",cfType="",cfQ="",cfSource="";let cfSel=new Set(),cfPageIds=[];
 function cfEvents(){
  const rows=[];
  (DB.cashEntries||[]).forEach(e=>rows.push({id:e.id,date:e.date,kind:e.kind,code:e.code||"",cat:e.category||"Khác",party:e.party||"",amount:Number(e.amount)||0,method:e.method||"cash",note:e.note||"",source:"Sổ quỹ (nhập tay)",manual:true}));
@@ -2059,7 +2076,9 @@ function vCashflow(r){
  if(!cfMonth)cfMonth=todayStr().slice(0,7);
  const all=cfEvents();
  const inMonth=e=>!cfMonth||String(e.date||"").startsWith(cfMonth);
- const rowsAll=all.filter(inMonth);
+ const inPeriod=e=>cfDay?String(e.date||"")===cfDay:inMonth(e);
+ const per=cfDay?"ngày chọn":"tháng chọn";
+ const rowsAll=all.filter(inPeriod);
  const rows=rowsAll.filter(e=>(!cfType||e.kind===cfType)&&(!cfSource||e.source===cfSource)&&(!cfQ||fold(e.code+" "+e.cat+" "+e.party+" "+e.note).includes(fold(cfQ))));
  const thu=rowsAll.filter(e=>e.kind==="thu").reduce((s,e)=>s+e.amount,0);
  const chi=rowsAll.filter(e=>e.kind==="chi").reduce((s,e)=>s+e.amount,0);
@@ -2070,24 +2089,26 @@ function vCashflow(r){
  cfSel=new Set([...cfSel].filter(id=>rows.some(e=>e.manual&&e.id===id)));cfPageIds=pg.pageRows.filter(e=>e.manual).map(e=>e.id);
  const card=(l,v,sub,cls)=>'<div class="card stat '+(cls||"")+'"><div class="sl">'+l+'</div><div class="sv">'+v+'</div><div class="ss">'+sub+"</div></div>";
  r.innerHTML='<div class="grid stat-grid">'+
-  card("Tổng thu (tháng chọn)",fmtMoney(thu),"Từ phiếu, đơn, công nợ + sổ quỹ","green")+
-  card("Tổng chi (tháng chọn)",fmtMoney(chi),"Từ phiếu, công nợ + sổ quỹ","")+
-  card("Chênh lệch tháng",fmtMoney(thu-chi),thu-chi>=0?"Thu lớn hơn chi":"Chi lớn hơn thu — cần xem lại",thu-chi<0?"danger":"green")+
+  card("Tổng thu ("+per+")",fmtMoney(thu),"Từ phiếu, đơn, công nợ + sổ quỹ","green")+
+  card("Tổng chi ("+per+")",fmtMoney(chi),"Từ phiếu, công nợ + sổ quỹ","")+
+  card(cfDay?"Chênh lệch ngày":"Chênh lệch tháng",fmtMoney(thu-chi),thu-chi>=0?"Thu lớn hơn chi":"Chi lớn hơn thu — cần xem lại",thu-chi<0?"danger":"green")+
   card("Tồn quỹ (toàn thời gian)",fmtMoney(balAll),"Tổng thu − tổng chi mọi thời gian",balAll<0?"danger":"")+
   "</div>"+
   '<div class="card"><div class="chead">Sổ thu chi <span class="badge b-gray">'+rows.length+' dòng</span><span style="flex:1"></span><button class="btn sm" onclick="exportCashCSV()">Xuất Excel (CSV)</button> <button class="btn primary sm" onclick="cashForm()">+ Thêm phiếu thu / chi</button></div><div class="cbody">'+
   '<div class="toolbar"><label style="font-size:12.5px">Tháng <input type="month" id="cfMonth" value="'+esc(cfMonth)+'" style="width:auto"></label>'+
+  '<label style="font-size:12.5px">Ngày <input type="date" id="cfDay" value="'+esc(cfDay)+'" style="width:auto"></label>'+
   '<select id="cfType" style="width:auto"><option value="">Thu + Chi</option><option value="thu" '+(cfType==="thu"?"selected":"")+'>Chỉ Thu</option><option value="chi" '+(cfType==="chi"?"selected":"")+'>Chỉ Chi</option></select>'+
   '<select id="cfSource" style="width:auto"><option value="">Mọi nguồn</option>'+["Sổ quỹ (nhập tay)","Phiếu xuất kho","Phiếu nhập kho","Đơn hàng","Công nợ"].map(s=>'<option value="'+esc(s)+'" '+(cfSource===s?"selected":"")+">"+esc(s)+"</option>").join("")+"</select>"+
   '<div class="grow"><input id="cfQ" placeholder="Tìm theo hạng mục, người, ghi chú, số phiếu…" value="'+esc(cfQ)+'"></div>'+
-  '<button class="btn sm" onclick="cfMonth=\'\';render()">Tất cả thời gian</button></div>'+
-  '<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Dòng <b>tự động</b> lấy từ phiếu kho / đơn hàng / công nợ — muốn sửa thì sửa ở chứng từ gốc. Dòng <b>Sổ quỹ</b> là thu chi ngoài phiếu (xăng xe, lương, thuê mặt bằng…) — thêm / sửa / xóa ngay tại đây.</div>'+
+  '<button class="btn sm" onclick="cfMonth=\'\';cfDay=\'\';render()">Tất cả thời gian</button></div>'+
+  '<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Muốn xem riêng một ngày: chọn ngày ở ô <b>Ngày</b> phía trên — bảng và các số tổng sẽ chỉ tính ngày đó; xóa ngày đi là quay lại xem theo tháng. Dòng <b>tự động</b> lấy từ phiếu kho / đơn hàng / công nợ — muốn sửa thì sửa ở chứng từ gốc. Dòng <b>Sổ quỹ</b> là thu chi ngoài phiếu (xăng xe, lương, thuê mặt bằng…) — thêm / sửa / xóa ngay tại đây.</div>'+
   (cfSel.size?'<div style="display:flex;gap:8px;align-items:center;background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:8px 12px;margin-bottom:10px"><b>Đã chọn '+cfSel.size+' phiếu thu/chi</b><span style="flex:1"></span><button class="btn danger sm" onclick="bulkDeleteCash()">Xóa các phiếu đã chọn</button><button class="btn sm" onclick="cfSel.clear();render()">Bỏ chọn</button></div>':"")+'<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:34px"><input type="checkbox" onchange="toggleCfSelAll(this)" '+(cfPageIds.length&&cfPageIds.every(id=>cfSel.has(id))?"checked":"")+'></th><th>Ngày</th><th>Số / nguồn</th><th>Loại</th><th>Hạng mục</th><th>Người / đối tác</th><th>Hình thức</th><th class="num">Thu</th><th class="num">Chi</th><th>Ghi chú</th><th></th></tr></thead><tbody>'+
   (pg.pageRows.map(e=>"<tr>"+(e.manual?'<td><input type="checkbox" '+(cfSel.has(e.id)?"checked":"")+' onchange="toggleCfSel(\''+e.id+'\',this.checked)"></td>':"<td></td>")+"<td>"+fmtDate(e.date)+"</td><td>"+(e.code?"<b>"+esc(e.code)+"</b><br>":"")+'<span style="font-size:11.5px;color:var(--muted)">'+esc(e.source)+'</span></td><td>'+(e.kind==="thu"?'<span class="badge b-green">Thu</span>':'<span class="badge b-red">Chi</span>')+"</td><td>"+esc(e.cat)+"</td><td>"+esc(e.party||"—")+"</td><td>"+cfMethodLabel(e.method)+'</td><td class="num">'+(e.kind==="thu"?fmtMoney(e.amount):"")+'</td><td class="num">'+(e.kind==="chi"?fmtMoney(e.amount):"")+"</td><td>"+esc(e.note||"")+"</td><td>"+(e.manual?'<div class="row-actions"><button class="abtn" title="Sửa" onclick="cashForm(\''+e.id+'\')">'+PEN+'</button><button class="abtn red" title="Xóa" onclick="deleteCash(\''+e.id+'\')">'+TRASH+"</button></div>":e.pmId?'<div class="row-actions"><button class="abtn red" title="Xóa phiếu này — công nợ trở về như trước khi thu/chi" onclick="deletePayment(\''+e.pmId+'\')">'+TRASH+"</button></div>":e.payId?'<div class="row-actions"><button class="abtn red" title="Xóa lần thu này — công nợ đơn trở về như trước" onclick="deleteDocPayment(\''+e.docId+"','"+e.payId+'\',1)">'+TRASH+"</button></div>":"")+"</td></tr>").join("")||'<tr><td colspan="10"><div class="empty">Chưa có dòng thu chi nào trong kỳ này.</div></td></tr>')+
   "</tbody></table></div>"+pagerHTML("cash",pg,"cashPage")+
-  (catRows.length?'<div class="section-title">Tổng hợp theo hạng mục (tháng chọn)</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Hạng mục</th><th class="num">Số tiền</th></tr></thead><tbody>'+catRows.map(([k,v])=>"<tr><td>"+esc(k)+'</td><td class="num">'+fmtMoney(v)+"</td></tr>").join("")+"</tbody></table></div>":"")+
+  (catRows.length?'<div class="section-title">Tổng hợp theo hạng mục ('+per+')</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Hạng mục</th><th class="num">Số tiền</th></tr></thead><tbody>'+catRows.map(([k,v])=>"<tr><td>"+esc(k)+'</td><td class="num">'+fmtMoney(v)+"</td></tr>").join("")+"</tbody></table></div>":"")+
   "</div></div>";
- $("#cfMonth").addEventListener("change",e=>{cfMonth=e.target.value;setPage("cash",1);render()});
+ $("#cfMonth").addEventListener("change",e=>{cfMonth=e.target.value;cfDay="";setPage("cash",1);render()});
+ $("#cfDay").addEventListener("change",e=>{cfDay=e.target.value;setPage("cash",1);render()});
  $("#cfType").addEventListener("change",e=>{cfType=e.target.value;setPage("cash",1);render()});
  $("#cfSource").addEventListener("change",e=>{cfSource=e.target.value;setPage("cash",1);render()});
  const q=$("#cfQ");q.addEventListener("input",e=>{cfQ=e.target.value;setPage("cash",1);const v=e.target.value,pos=e.target.selectionStart;render();const n=$("#cfQ");n.focus();n.setSelectionRange(pos,pos)});
@@ -2604,16 +2625,18 @@ function coGridRender(){const grid=document.getElementById("coGrid");if(!grid)re
  const sm=stockMap();
  const list0=allProducts().filter(p=>!q||nameMatch(p.name,coFilter)||fold(p.code||"").includes(q)||fold(p.alias||"").includes(q));
  const total=list0.length;const list=list0.slice(0,60);
- grid.innerHTML=list.map(p=>{const st=DB.warehouses.reduce((a,w)=>a+Number(sm[w.id+"|"+p.id]||0),0);const out=st<=0;
-  return '<div class="co-card'+(out?" out":"")+'" onclick="coAdd(\''+p.id+'\')"><div class="co-thumb">'+esc((p.name||"?").trim().charAt(0).toUpperCase())+'</div><div class="co-nm">'+esc(p.name)+'</div><div class="co-cd">'+esc(p.code||"")+'</div><div class="co-row"><span class="co-pr">'+fmtMoney(p.price)+'</span><span class="co-badge'+(out?" out":"")+'">'+(out?"Hết hàng":"Còn "+fmtN(st)+" "+esc(p.unit||""))+'</span></div></div>'}).join("")
+ grid.innerHTML=list.map(p=>{const st=DB.warehouses.reduce((a,w)=>a+Number(sm[w.id+"|"+p.id]||0),0);const av=st-reservedQty(p.id,null);const out=av<=0;
+  return '<div class="co-card'+(out?" out":"")+'" onclick="coAdd(\''+p.id+'\')"><div class="co-thumb">'+esc((p.name||"?").trim().charAt(0).toUpperCase())+'</div><div class="co-nm">'+esc(p.name)+'</div><div class="co-cd">'+esc(p.code||"")+'</div><div class="co-row"><span class="co-pr">'+fmtMoney(p.price)+'</span><span class="co-badge'+(out?" out":"")+'">'+(av>0?("Có thể bán "+fmtN(av)+" "+esc(p.unit||"")):(st>0?"Đã có đơn giữ hết":"Hết hàng"))+'</span></div></div>'}).join("")
   ||'<div style="grid-column:1/-1;color:var(--muted);font-size:13px;padding:10px">Không tìm thấy sản phẩm nào khớp — thử gõ tên/mã khác.</div>';
  const note=document.getElementById("coGridNote");if(note)note.textContent="Đang hiện "+list.length+" / "+total+" sản phẩm · Bấm vào thẻ để thêm vào đơn, bấm tiếp để cộng thêm 1."}
 function coAdd(pid){const p=prodById(pid);if(!p)return;
+ const _av=availForOrder(pid,formDocEditId);const _in=formLines.filter(l=>String(l.productId)===String(pid)).reduce((s,l)=>s+(Number(l.qty)||0),0);
+ if(_av-_in<=0){const _st=totalStockOf(pid);toast(_st>0?("Không thêm được: "+p.name+" — kho còn "+fmtN(_st)+" "+(p.unit||"")+" nhưng đã có đơn khác giữ hết, chưa xuất kho. Xuất kho hoặc hủy đơn đang giữ mới bán tiếp được."):("Không thêm được: "+p.name+" đã hết hàng trong kho."),true);return}
  const ex=formLines.find(l=>String(l.productId)===String(pid));
  if(ex)ex.qty=(Number(ex.qty)||0)+1;
  else{const nl={productId:p.id,name:p.name,qty:1,unit:p.unit,price:p.price};const ei=formLines.findIndex(l=>!l.productId);if(ei>=0)formLines[ei]=nl;else formLines.push(nl)}
  renderLineRows("sales")}
-function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qty:"",unit:"",price:""}];coFilter="";coWh=DB.warehouses.length?DB.warehouses[0].id:"";
+function vCreateOrder(r){docQuoteSource=null;formDocEditId=null;formLines=[{productId:"",name:"",qty:"",unit:"",price:""}];coFilter="";coWh=DB.warehouses.length?DB.warehouses[0].id:"";
  const openQuotes=DB.docs.filter(x=>x.kind==="quote"&&["draft","sent","accepted"].includes(x.status));
  r.innerHTML='<form id="docForm"><input type="hidden" id="docf-kind" value="order"><div class="co-layout">'
  +'<div class="co-main">'
@@ -2628,7 +2651,7 @@ function vCreateOrder(r){docQuoteSource=null;formLines=[{productId:"",name:"",qt
  +'<div class="field" id="newCustWrap" hidden><div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.4);border-radius:10px;padding:10px 12px"><div style="font-weight:600;font-size:13px;margin-bottom:8px">Khách hàng mới — lưu xong sẽ tự chọn vào đơn này</div><div class="fgrid" style="grid-template-columns:1fr"><div class="field"><label>Tên khách hàng *</label><input id="nc-name" placeholder="VD: Chị Lan (Quốc Oai)"></div><div class="field"><label>Điện thoại</label><input id="nc-phone" placeholder="09xx xxx xxx"></div><div class="field"><label>Địa chỉ</label><input id="nc-addr"></div><div class="field"><label>Ghi chú</label><input id="nc-note"></div></div><div style="margin-top:8px;display:flex;gap:8px"><button type="button" class="btn primary sm" onclick="saveNewCustInline()">Lưu khách mới</button><button type="button" class="btn sm" onclick="document.getElementById(\'newCustWrap\').hidden=true;document.getElementById(\'addCustBtn\').style.display=\'\'">Đóng</button></div></div></div>'
  +'<div class="field"><label>Chiết khấu (đ)</label><input id="docDiscount" type="text" inputmode="numeric" class="amt-inp" value="0"></div>'
  +'<div class="field"><label>Ghi chú đơn</label><input id="docf-note" value=""></div>'
- +'<div class="co-warn">'+(allowNeg()?'Đang bật <b>CHO PHÉP BÁN ÂM</b>: vẫn lưu được đơn kể cả khi hàng không đủ — nhãn “Có thể bán” dưới ô số lượng cho biết tồn thực tế, phần vượt sẽ đỏ lên.':'Đơn không bán quá số hàng còn trong kho — nhãn <b>“Có thể bán”</b> dưới ô số lượng cho biết tồn thực tế; vượt tồn sẽ đỏ lên và không lưu được.')+'</div>'
+ +'<div class="co-warn"><b>Quy tắc giữ hàng:</b> hàng đã nằm trong một đơn khác (chưa xuất kho) được tính là <b>đã bán</b> — nhãn <b>“Có thể bán”</b> đã trừ phần đó; hết khả dụng là không thêm vào đơn mới được nữa. '+(allowNeg()?'Đang bật <b>CHO PHÉP BÁN ÂM</b>: đơn vẫn có thể vượt tồn kho thực tế nếu chưa có đơn nào giữ.':'Đơn cũng không bán quá số hàng còn trong kho.')+'</div>'
  +'<div class="co-actions"><button class="btn primary co-save" type="submit">💾 Lưu đơn hàng</button><button class="btn co-inv" type="button" id="saveAndInvoiceBtn">🧾 Lưu &amp; xuất hóa đơn</button></div>'
  +'<div class="co-note">Đơn mới lưu là <b>Đã xác nhận</b> và tính công nợ ngay — sang mục <b>Đơn hàng</b> để xuất kho và theo dõi giao hàng.</div>'
  +'</div></aside></div></form>';
