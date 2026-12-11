@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.10-01">
+<meta name="app-build" content="2026.12.11-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -1936,7 +1936,7 @@ function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const pape
  else if(invoiceHasActiveOrder(d)){const o=docPayOwner(d);docNet=docTotal(o)-docPaid(o)}
  else docNet=d.status==="issued"?tot-paid:0;
  const totalDebt=p?partnerDebt(p.id).receivable:Math.max(0,tot-paid);
- const oldDebt=Math.max(0,totalDebt-docNet);
+ const oldDebt=totalDebt-docNet; /* am = shop dang no khach, van in gia tri am */
  const dmy=(d.date||"").slice(8,10)+"/"+(d.date||"").slice(5,7)+"/"+(d.date||"").slice(2,4)+(()=>{const t=d.updatedAt?new Date(d.updatedAt):null;return t&&!isNaN(t)?" "+String((t.getUTCHours()+7)%24).padStart(2,"0")+":"+String(t.getUTCMinutes()).padStart(2,"0"):""})();
  const nL=(d.lines||[]).length;
  const rows=(d.lines||[]).map((l,i)=>{const pr=prodById(l.productId);const lb="";
@@ -1952,7 +1952,7 @@ function printDocSapo(d){const id=d.id;const isInv=d.kind==="invoice";const pape
  +sumRow("Tổng cộng",fmtM(tot)+"đ")
  +sumRow("Nợ cũ",fmtM(oldDebt)+"đ")
  +sumRow("Khách đã thanh toán",fmtM(paid)+"đ")
- +sumRow("Tổng nợ",fmtM(Math.max(0,oldDebt+tot-paid))+"đ")
+ +sumRow("Tổng nợ",fmtM(oldDebt+tot-paid)+"đ")
  +'</div>'
  +'<div class="signs" style="margin-top:34px"><div>Người mua hàng<div class="sp"></div></div><div>Người bán hàng<div class="sp"></div></div></div>'
  +'</div>'
