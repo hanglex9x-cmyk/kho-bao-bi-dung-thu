@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.19-01">
+<meta name="app-build" content="2026.12.21-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -2064,7 +2064,7 @@ function confirmOrderDelivered(id){const d=DB.docs.find(x=>x.id===id);if(!d)retu
 function orderDeliveryBadge(d){const od=orderDelivery(d);return od?'<span class="badge '+od.cls+'">'+od.label+"</span>":"—"}
 
 /* ---------- Thu chi: unified cash ledger ---------- */
-let cfMonth="",cfDay="",cfType="",cfQ="",cfSource="";let cfSel=new Set(),cfPageIds=[];
+let cfMonth="",cfDay="",cfType="",cfQ="",cfSource="",cfMethod="";let cfSel=new Set(),cfPageIds=[];
 function cfEvents(){
  const rows=[];
  (DB.cashEntries||[]).forEach(e=>rows.push({id:e.id,date:e.date,kind:e.kind,code:e.code||"",cat:e.category||"Khác",party:e.party||"",amount:Number(e.amount)||0,method:e.method||"cash",note:e.note||"",source:"Sổ quỹ (nhập tay)",manual:true}));
@@ -2091,29 +2091,38 @@ function vCashflow(r){
  const inPeriod=e=>cfDay?String(e.date||"")===cfDay:inMonth(e);
  const per=cfDay?"ngày chọn":"tháng chọn";
  const rowsAll=all.filter(inPeriod);
- const rows=rowsAll.filter(e=>(!cfType||e.kind===cfType)&&(!cfSource||e.source===cfSource)&&(!cfQ||fold(e.code+" "+e.cat+" "+e.party+" "+e.note).includes(fold(cfQ))));
- const thu=rowsAll.filter(e=>e.kind==="thu").reduce((s,e)=>s+e.amount,0);
- const chi=rowsAll.filter(e=>e.kind==="chi").reduce((s,e)=>s+e.amount,0);
+ const rowsM=cfMethod?rowsAll.filter(e=>e.method===cfMethod):rowsAll;
+ const rows=rowsM.filter(e=>(!cfType||e.kind===cfType)&&(!cfSource||e.source===cfSource)&&(!cfQ||fold(e.code+" "+e.cat+" "+e.party+" "+e.note).includes(fold(cfQ))));
+ const thu=rowsM.filter(e=>e.kind==="thu").reduce((s,e)=>s+e.amount,0);
+ const chi=rowsM.filter(e=>e.kind==="chi").reduce((s,e)=>s+e.amount,0);
+ const mSum={cash:{thu:0,chi:0},bank:{thu:0,chi:0},other:{thu:0,chi:0}};
+ rowsAll.forEach(e=>{const m=mSum[e.method]||mSum.other;if(e.kind==="thu")m.thu+=e.amount;else m.chi+=e.amount});
+ const mLabel=cfMethod==="cash"?" tiền mặt":cfMethod==="bank"?" chuyển khoản":cfMethod==="other"?" khác":"";
  const balAll=all.reduce((s,e)=>s+(e.kind==="thu"?e.amount:-e.amount),0);
- const catMap={};rowsAll.forEach(e=>{const k=(e.kind==="thu"?"Thu · ":"Chi · ")+e.cat;catMap[k]=(catMap[k]||0)+e.amount});
+ const catMap={};rowsM.forEach(e=>{const k=(e.kind==="thu"?"Thu · ":"Chi · ")+e.cat;catMap[k]=(catMap[k]||0)+e.amount});
  const catRows=Object.entries(catMap).sort((a,b)=>b[1]-a[1]);
  const pg=paginate("cash",rows,20);
  cfSel=new Set([...cfSel].filter(id=>rows.some(e=>e.manual&&e.id===id)));cfPageIds=pg.pageRows.filter(e=>e.manual).map(e=>e.id);
  const card=(l,v,sub,cls)=>'<div class="card stat '+(cls||"")+'"><div class="sl">'+l+'</div><div class="sv">'+v+'</div><div class="ss">'+sub+"</div></div>";
  r.innerHTML='<div class="grid stat-grid">'+
-  card("Tổng thu ("+per+")",fmtMoney(thu),"Từ phiếu, đơn, công nợ + sổ quỹ","green")+
-  card("Tổng chi ("+per+")",fmtMoney(chi),"Từ phiếu, công nợ + sổ quỹ","")+
+  card("Tổng thu"+mLabel+" ("+per+")",fmtMoney(thu),"Từ phiếu, đơn, công nợ + sổ quỹ","green")+
+  card("Tổng chi"+mLabel+" ("+per+")",fmtMoney(chi),"Từ phiếu, công nợ + sổ quỹ","")+
   card(cfDay?"Chênh lệch ngày":"Chênh lệch tháng",fmtMoney(thu-chi),thu-chi>=0?"Thu lớn hơn chi":"Chi lớn hơn thu — cần xem lại",thu-chi<0?"danger":"green")+
   card("Tồn quỹ (toàn thời gian)",fmtMoney(balAll),"Tổng thu − tổng chi mọi thời gian",balAll<0?"danger":"")+
+  "</div>"+
+  '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:14px">'+
+  [["cash","💵 Tiền mặt (TM)"],["bank","🏦 Chuyển khoản (CK)"],["other","Khác"]].map(([m,lb])=>{const s=mSum[m];const on=cfMethod===m;
+   return '<div onclick="cfSetMethod(\''+m+'\')" title="Bấm để chỉ xem '+lb.toLowerCase()+'" style="cursor:pointer;background:var(--card);border:2px solid '+(on?"var(--accent,#2563eb)":"var(--border)")+';border-radius:12px;padding:10px 14px;box-shadow:var(--shadow)"><div style="font-weight:700;font-size:13.5px">'+lb+(on?' <span class="badge b-blue">đang xem</span>':"")+'</div><div style="font-size:13px;margin-top:4px">Thu <b style="color:#059669">'+fmtMoney(s.thu)+'</b> · Chi <b style="color:#dc2626">'+fmtMoney(s.chi)+'</b></div><div style="font-size:13px">Chênh lệch <b>'+fmtMoney(s.thu-s.chi)+'</b> <span style="color:var(--muted)">('+per+')</span></div></div>'}).join("")+
   "</div>"+
   '<div class="card"><div class="chead">Sổ thu chi <span class="badge b-gray">'+rows.length+' dòng</span><span style="flex:1"></span><button class="btn sm" onclick="exportCashCSV()">Xuất Excel (CSV)</button> <button class="btn primary sm" onclick="cashForm()">+ Thêm phiếu thu / chi</button></div><div class="cbody">'+
   '<div class="toolbar"><label style="font-size:12.5px">Tháng <input type="month" id="cfMonth" value="'+esc(cfMonth)+'" style="width:auto"></label>'+
   '<label style="font-size:12.5px">Ngày <input type="date" id="cfDay" value="'+esc(cfDay)+'" style="width:auto"></label>'+
+  '<span style="display:inline-flex;gap:4px">'+[["","Tất cả"],["cash","TM"],["bank","CK"],["other","Khác"]].map(([m,lb])=>'<button class="btn sm'+(cfMethod===m?" primary":"")+'" onclick="cfSetMethod(\''+m+'\')">'+lb+"</button>").join("")+"</span>"+
   '<select id="cfType" style="width:auto"><option value="">Thu + Chi</option><option value="thu" '+(cfType==="thu"?"selected":"")+'>Chỉ Thu</option><option value="chi" '+(cfType==="chi"?"selected":"")+'>Chỉ Chi</option></select>'+
   '<select id="cfSource" style="width:auto"><option value="">Mọi nguồn</option>'+["Sổ quỹ (nhập tay)","Phiếu xuất kho","Phiếu nhập kho","Đơn hàng","Công nợ"].map(s=>'<option value="'+esc(s)+'" '+(cfSource===s?"selected":"")+">"+esc(s)+"</option>").join("")+"</select>"+
   '<div class="grow"><input id="cfQ" placeholder="Tìm theo hạng mục, người, ghi chú, số phiếu…" value="'+esc(cfQ)+'"></div>'+
   '<button class="btn sm" onclick="cfMonth=\'\';cfDay=\'\';render()">Tất cả thời gian</button></div>'+
-  '<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Muốn xem riêng một ngày: chọn ngày ở ô <b>Ngày</b> phía trên — bảng và các số tổng sẽ chỉ tính ngày đó; xóa ngày đi là quay lại xem theo tháng. Dòng <b>tự động</b> lấy từ phiếu kho / đơn hàng / công nợ — muốn sửa thì sửa ở chứng từ gốc. Dòng <b>Sổ quỹ</b> là thu chi ngoài phiếu (xăng xe, lương, thuê mặt bằng…) — thêm / sửa / xóa ngay tại đây.</div>'+
+  '<div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Cuối ngày đối chiếu tiền: chọn ngày ở ô <b>Ngày</b>, rồi bấm <b>TM</b> để xem tổng tiền mặt, bấm <b>CK</b> để xem tổng chuyển khoản của ngày đó (3 ô tổng TM / CK / Khác phía trên cũng bấm được). Xóa ngày đi là quay lại xem theo tháng. Dòng <b>tự động</b> lấy từ phiếu kho / đơn hàng / công nợ — muốn sửa thì sửa ở chứng từ gốc. Dòng <b>Sổ quỹ</b> là thu chi ngoài phiếu (xăng xe, lương, thuê mặt bằng…) — thêm / sửa / xóa ngay tại đây.</div>'+
   (cfSel.size?'<div style="display:flex;gap:8px;align-items:center;background:#FFF4E5;border:1px solid #F0C36D;border-radius:10px;padding:8px 12px;margin-bottom:10px"><b>Đã chọn '+cfSel.size+' phiếu thu/chi</b><span style="flex:1"></span><button class="btn danger sm" onclick="bulkDeleteCash()">Xóa các phiếu đã chọn</button><button class="btn sm" onclick="cfSel.clear();render()">Bỏ chọn</button></div>':"")+'<div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:34px"><input type="checkbox" onchange="toggleCfSelAll(this)" '+(cfPageIds.length&&cfPageIds.every(id=>cfSel.has(id))?"checked":"")+'></th><th>Ngày</th><th>Số / nguồn</th><th>Loại</th><th>Hạng mục</th><th>Người / đối tác</th><th>Hình thức</th><th class="num">Thu</th><th class="num">Chi</th><th>Ghi chú</th><th></th></tr></thead><tbody>'+
   (pg.pageRows.map(e=>"<tr>"+(e.manual?'<td><input type="checkbox" '+(cfSel.has(e.id)?"checked":"")+' onchange="toggleCfSel(\''+e.id+'\',this.checked)"></td>':"<td></td>")+"<td>"+fmtDate(e.date)+"</td><td>"+(e.code?"<b>"+esc(e.code)+"</b><br>":"")+'<span style="font-size:11.5px;color:var(--muted)">'+esc(e.source)+'</span></td><td>'+(e.kind==="thu"?'<span class="badge b-green">Thu</span>':'<span class="badge b-red">Chi</span>')+"</td><td>"+esc(e.cat)+"</td><td>"+esc(e.party||"—")+"</td><td>"+cfMethodLabel(e.method)+'</td><td class="num">'+(e.kind==="thu"?fmtMoney(e.amount):"")+'</td><td class="num">'+(e.kind==="chi"?fmtMoney(e.amount):"")+"</td><td>"+esc(e.note||"")+"</td><td>"+(e.manual?'<div class="row-actions"><button class="abtn" title="Sửa" onclick="cashForm(\''+e.id+'\')">'+PEN+'</button><button class="abtn red" title="Xóa" onclick="deleteCash(\''+e.id+'\')">'+TRASH+"</button></div>":e.pmId?'<div class="row-actions"><button class="abtn red" title="Xóa phiếu này — công nợ trở về như trước khi thu/chi" onclick="deletePayment(\''+e.pmId+'\')">'+TRASH+"</button></div>":e.payId?'<div class="row-actions"><button class="abtn red" title="Xóa lần thu này — công nợ đơn trở về như trước" onclick="deleteDocPayment(\''+e.docId+"','"+e.payId+'\',1)">'+TRASH+"</button></div>":"")+"</td></tr>").join("")||'<tr><td colspan="10"><div class="empty">Chưa có dòng thu chi nào trong kỳ này.</div></td></tr>')+
   "</tbody></table></div>"+pagerHTML("cash",pg,"cashPage")+
@@ -2126,6 +2135,7 @@ function vCashflow(r){
  const q=$("#cfQ");q.addEventListener("input",e=>{cfQ=e.target.value;setPage("cash",1);const v=e.target.value,pos=e.target.selectionStart;render();const n=$("#cfQ");n.focus();n.setSelectionRange(pos,pos)});
 }
 function cashPage(p){setPage("cash",p);render()}
+function cfSetMethod(m){cfMethod=(cfMethod===m?"":m);setPage("cash",1);render()}
 function cashForm(editId){
  const e=editId?(DB.cashEntries||[]).find(x=>x.id===editId):null;
  const kind=e?e.kind:"thu";
