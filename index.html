@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.21-01">
+<meta name="app-build" content="2026.12.23-01">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -357,7 +357,6 @@ html:not([data-theme="dark"]) #logoutBtn{background:#f1f5f9!important;color:#0f1
         <div class="tb-brand"><div class="tb-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg></div><div><div class="tb-title">Quản Lý Bán Hàng</div><div class="tb-sub" id="crumb">Tổng quan</div></div></div>
         <div class="tb-greet" id="tbGreet"></div>
         <div class="spacer"></div>
-        <span id="lowStockBadge"></span>
         <div class="tb-chip" id="tbDate"></div>
         <div class="tb-clock" id="tbClock"><span>--</span><span>--</span><span>--</span></div>
         <button class="icon-btn" id="tbRefresh" aria-label="Đồng bộ ngay" title="Đồng bộ ngay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
@@ -608,11 +607,7 @@ function go(view,param){VIEW=view;VIEWPARAM=param||null;setPage("main",1);buildN
 function render(){invalidateStock();const r=$("#viewRoot");const fn={dashboard:vDashboard,products:vProducts,warehouses:vWarehouses,partners:vPartners,
  orders:vOrders,createorder:vCreateOrder,quotes:r=>vOrders(r,"quote"),invoices:vInvoices,cashflow:vCashflow,revenue:vRevenue,import:vTxList,export:vTxList,returns:vTxList,xlimport:vXlImport,transfer:vTxList,vouchers:vVouchers,delivery:vDelivery,stock:vStock,stocktake:vStocktake,
  debts:vDebts,debtDetail:vDebtDetail,report:vReport,history:vHistory,templates:vTemplates,admin:vAdmin,settings:vSettings}[VIEW];
- r.innerHTML="";if(fn)fn(r);updateLowBadge()}
-function updateLowBadge(){const sm=stockMap();let low=0;const seen={};
- Object.keys(sm).forEach(k=>{const pid=k.split("|")[1];if(seen[pid])return;seen[pid]=1});
- allProducts().forEach(p=>{if(Number(p.min)>0){let tot=0;DB.warehouses.forEach(w=>tot+=sm[w.id+"|"+p.id]||0);if(tot<=Number(p.min))low++}});
- $("#lowStockBadge").innerHTML=low?'<span class="badge b-amber" title="Sản phẩm sắp hết / hết hàng">⚠ '+low+' SP sắp hết</span>':""}
+ r.innerHTML="";if(fn)fn(r)}
 const SESS_KEY="ql_ban_hang_baobi_sess";
 function enterApp(user){SESSION=user;$("#login").style.display="none";$("#app").style.display="block";$("#footUser").textContent=user.name;buildNav();render()}
 let AUTH=null;
@@ -727,9 +722,9 @@ function vProducts(r){const subs=subGroupsOf(prodBig);
  '<select id="prodBigSel" style="width:auto;min-width:150px"><option value="">Tất cả nhóm lớn</option>'+BIG_GROUPS.map(c=>'<option '+(prodBig===c?"selected":"")+' value="'+esc(c)+'">'+esc(c)+"</option>").join("")+"</select>"+
  '<select id="prodSubSel" style="width:auto;min-width:170px"><option value="">Tất cả nhóm nhỏ (NCC)</option>'+subs.map(c=>'<option '+(prodSub===c?"selected":"")+' value="'+esc(c)+'">'+esc(c)+"</option>").join("")+"</select>"+
  '<button class="btn sm" onclick="exportProductsCSV()">Xuất Excel (CSV)</button></div>'+
- '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mã hàng</th><th>Tên sản phẩm</th><th>Nhóm lớn</th><th>Nhóm nhỏ (NCC)</th><th>ĐVT</th><th class="num">Giá vốn</th><th class="num">Giá bán</th><th class="num">Tồn tổng</th><th class="num">Tồn tối thiểu</th><th></th></tr></thead><tbody>'+
+ '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mã hàng</th><th>Tên sản phẩm</th><th>Nhóm lớn</th><th>Nhóm nhỏ (NCC)</th><th>ĐVT</th><th class="num">Giá vốn</th><th class="num">Giá bán</th><th class="num">Tồn tổng</th><th></th></tr></thead><tbody>'+
  (pg.pageRows.map(p=>{let tot=0;DB.warehouses.forEach(w=>tot+=sm[w.id+"|"+p.id]||0);
-  return "<tr><td><b>"+esc(p.code)+"</b></td><td>"+esc(p.name)+"</td><td>"+esc(pBig(p))+"</td><td>"+esc(pSub(p))+"</td><td>"+esc(p.unit)+'</td><td class="num">'+fmtMoney(p.cost)+'</td><td class="num">'+fmtMoney(p.price)+'</td><td class="num"><b>'+fmtN(tot)+"</b></td><td class=\"num\">"+fmtN(p.min)+'</td><td><div class="row-actions"><button class="abtn" title="Chỉnh sửa tồn kho" onclick="stockAdjustForm(\''+p.id+'\')">'+ADJUST+'</button><button class="abtn" title="Sửa" onclick="productForm(\''+p.id+'\')">'+PEN+'</button><button class="abtn red" title="Xóa" onclick="deleteProduct(\''+p.id+"')\">"+TRASH+"</button></div></td></tr>"}).join("")||'<tr><td colspan="10"><div class="empty">Không tìm thấy sản phẩm nào.</div></td></tr>')+
+  return "<tr><td><b>"+esc(p.code)+"</b></td><td>"+esc(p.name)+"</td><td>"+esc(pBig(p))+"</td><td>"+esc(pSub(p))+"</td><td>"+esc(p.unit)+'</td><td class="num">'+fmtMoney(p.cost)+'</td><td class="num">'+fmtMoney(p.price)+'</td><td class="num"><b>'+fmtN(tot)+"</b></td>"+'<td><div class="row-actions"><button class="abtn" title="Chỉnh sửa tồn kho" onclick="stockAdjustForm(\''+p.id+'\')">'+ADJUST+'</button><button class="abtn" title="Sửa" onclick="productForm(\''+p.id+'\')">'+PEN+'</button><button class="abtn red" title="Xóa" onclick="deleteProduct(\''+p.id+"')\">"+TRASH+"</button></div></td></tr>"}).join("")||'<tr><td colspan="9"><div class="empty">Không tìm thấy sản phẩm nào.</div></td></tr>')+
  "</tbody></table></div>"+pagerHTML("prod",pg,"prodPage")+"</div></div>";
  $("#prodSearch").addEventListener("input",e=>{prodQ=e.target.value;setPage("prod",1);const v=e.target.value,pos=e.target.selectionStart;vProductsRefreshKeepFocus(v,pos)});
  $("#prodBigSel").addEventListener("change",e=>{prodBig=e.target.value;prodSub="";setPage("prod",1);render()});
@@ -745,13 +740,12 @@ function productForm(id){const p=id?prodById(id):null;
  '<div class="field"><label>Đơn vị tính</label><input id="pf-unit" value="'+esc(p?p.unit:"kg")+'"></div>'+
  '<div class="field"><label>Giá vốn (đ)</label><input id="pf-cost" type="text" inputmode="numeric" class="amt-inp" value="'+(p?p.cost:0)+'"></div>'+
  '<div class="field"><label>Giá bán (đ)</label><input id="pf-price" type="text" inputmode="numeric" class="amt-inp" value="'+(p?p.price:0)+'"></div>'+
- '<div class="field"><label>Tồn tối thiểu</label><input id="pf-min" type="number" min="0" step="any" value="'+(p?p.min:0)+'"></div>'+
  '</div></div><div class="mfoot"><button type="button" class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu sản phẩm</button></div></form>');
  const fillSubList=()=>{const dl=$("#pf-cat-list");if(dl)dl.innerHTML=subGroupsOf($("#pf-big").value).map(g=>'<option value="'+esc(g)+'">').join("")};
  fillSubList();
  $("#pf-big").addEventListener("change",fillSubList);
  $("#prodForm").addEventListener("submit",e=>{e.preventDefault();
-  const data={code:$("#pf-code").value.trim(),name:$("#pf-name").value.trim(),big:$("#pf-big").value,cat:$("#pf-cat").value.trim()||"Chưa phân loại",unit:$("#pf-unit").value.trim()||"kg",cost:parseAmt($("#pf-cost").value),price:parseAmt($("#pf-price").value),min:Number($("#pf-min").value)||0};
+  const data={code:$("#pf-code").value.trim(),name:$("#pf-name").value.trim(),big:$("#pf-big").value,cat:$("#pf-cat").value.trim()||"Chưa phân loại",unit:$("#pf-unit").value.trim()||"kg",cost:parseAmt($("#pf-cost").value),price:parseAmt($("#pf-price").value),min:(p?Number(p.min)||0:0)};
   if(!data.code||!data.name){toast("Vui lòng nhập mã và tên sản phẩm.",true);return}
   const dup=allProducts().find(x=>fold(x.code)===fold(data.code)&&String(x.id)!==String(id));if(dup){toast("Mã hàng đã tồn tại.",true);return}
   if(p){if(String(p.id).startsWith("x")){const ep=DB.extraProducts.find(x=>x.id===p.id);Object.assign(ep,data)}else DB.productEdits[p.id]=Object.assign({},DB.productEdits[p.id]||{},data);
@@ -817,8 +811,8 @@ function partnerForm(id){const p=id?partnerById(id):null;
   save();closeModal();render();toast("Đã lưu khách hàng.")})}
 function deletePartner(id){const p=partnerById(id);if(DB.txs.some(t=>t.partnerId===id)||DB.docs.some(d=>d.partnerId===id)||(DB.debtAdjustments||[]).some(a=>a.partnerId===id)||DB.payments.some(p=>p.partnerId===id)){toast("Đối tác đã có chứng từ hoặc công nợ, không xóa được.",true);return}
  askConfirm("Xóa khách hàng","Xóa "+p.code+" — "+p.name+"?",()=>{tomb(id);DB.partners=DB.partners.filter(x=>x.id!==id);logAct("Xóa khách hàng",p.code);save();render()})}
-function exportProductsCSV(){const rows=[["Mã hàng","Tên sản phẩm","Nhóm lớn","Nhóm nhỏ (NCC)","ĐVT","Giá vốn","Giá bán","Tồn tối thiểu"]];
- const sm=stockMap();allProducts().forEach(p=>rows.push([p.code,p.name,pBig(p),pSub(p),p.unit,p.cost,p.price,p.min]));
+function exportProductsCSV(){const rows=[["Mã hàng","Tên sản phẩm","Nhóm lớn","Nhóm nhỏ (NCC)","ĐVT","Giá vốn","Giá bán"]];
+ const sm=stockMap();allProducts().forEach(p=>rows.push([p.code,p.name,pBig(p),pSub(p),p.unit,p.cost,p.price]));
  downloadCSV("hang-hoa.csv",rows);toast("Đã tải file CSV danh sách hàng hóa.")}
 function downloadCSV(name,rows){const csv="\uFEFF"+rows.map(r=>r.map(c=>'"'+String(c==null?"":c).replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
