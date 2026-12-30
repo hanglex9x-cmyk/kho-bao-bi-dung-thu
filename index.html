@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.30-01">
+<meta name="app-build" content="2026.12.30-02">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -781,17 +781,19 @@ function warehouseForm(id){const w=id?whById(id):null;
 function deleteWarehouse(id){const w=whById(id);if(DB.txs.some(t=>t.warehouseId===id||t.toWarehouseId===id)){toast("Kho đã có phiếu, không xóa được.",true);return}
  askConfirm("Xóa kho","Xóa kho "+w.code+" — "+w.name+"?",()=>{tomb(id);DB.warehouses=DB.warehouses.filter(x=>x.id!==id);logAct("Xóa kho",w.code);save();render()})}
 /* ================= Partners ================= */
-let partnerQ="",partnerType="";
-function vPartners(r){let rows=DB.partners.filter(p=>(!partnerType||p.type===partnerType)&&(!partnerQ||fold(p.name).includes(fold(partnerQ))||fold(p.code).includes(fold(partnerQ))||fold(p.phone).includes(fold(partnerQ))));
+let partnerQ="",partnerType="",partnerSale="";
+function vPartners(r){let rows=DB.partners.filter(p=>(!partnerType||p.type===partnerType)&&(!partnerSale||(partnerSale==="__none"?!p.salespersonId:String(p.salespersonId)===partnerSale))&&(!partnerQ||fold(p.name).includes(fold(partnerQ))||fold(p.code).includes(fold(partnerQ))||fold(p.phone).includes(fold(partnerQ))||fold(p.salespersonName||"").includes(fold(partnerQ))));
  const pg=paginate("partner",rows,20);
  r.innerHTML='<div class="card"><div class="chead">Khách hàng <span class="badge b-gray">'+rows.length+'</span><span style="flex:1"></span><button class="btn primary sm" onclick="partnerForm()">+ Thêm khách hàng</button></div><div class="cbody">'+
  '<div class="toolbar"><div class="grow"><input id="ptSearch" placeholder="Tìm theo tên, mã, số điện thoại…" value="'+esc(partnerQ)+'"></div>'+
- '<select id="ptType" style="width:auto"><option value="">Tất cả loại</option><option value="customer" '+(partnerType==="customer"?"selected":"")+'>Khách hàng</option><option value="supplier" '+(partnerType==="supplier"?"selected":"")+'>Nhà cung cấp</option><option value="both" '+(partnerType==="both"?"selected":"")+'>Cả hai</option></select></div>'+
- '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mã</th><th>Tên khách hàng</th><th>Loại</th><th>Điện thoại</th><th>Địa chỉ</th><th class="num">Phải thu (khách nợ)</th><th class="num">Phải trả (nợ NCC)</th><th></th></tr></thead><tbody>'+
- (pg.pageRows.map(p=>{const d=partnerDebt(p.id);return "<tr><td><b>"+esc(p.code)+"</b></td><td>"+esc(p.name)+"</td><td>"+(p.type==="customer"?"Khách hàng":p.type==="supplier"?"Nhà cung cấp":"Cả hai")+"</td><td>"+esc(p.phone)+"</td><td>"+esc(p.address)+'</td><td class="num">'+(d.receivable>0?'<b style="color:#dc2626">'+fmtMoney(d.receivable)+"</b>":fmtMoney(Math.max(0,d.receivable)))+'</td><td class="num">'+fmtMoney(Math.max(0,d.payable))+'</td><td><div class="row-actions"><button class="btn sm" onclick="openDebtDetail(\''+p.id+'\',\''+(p.type==="supplier"?"payable":"receivable")+'\')">Công nợ</button><button class="abtn" onclick="partnerForm(\''+p.id+'\')">'+PEN+'</button><button class="abtn red" onclick="deletePartner(\''+p.id+"')\">"+TRASH+"</button></div></td></tr>"}).join("")||'<tr><td colspan="8"><div class="empty">Chưa có khách hàng nào. Khách mới cũng được tạo tự động khi gõ tên trong form đơn hàng.</div></td></tr>')+
+ '<select id="ptType" style="width:auto"><option value="">Tất cả loại</option><option value="customer" '+(partnerType==="customer"?"selected":"")+'>Khách hàng</option><option value="supplier" '+(partnerType==="supplier"?"selected":"")+'>Nhà cung cấp</option><option value="both" '+(partnerType==="both"?"selected":"")+'>Cả hai</option></select>'+
+ '<select id="ptSale" style="width:auto"><option value="">Tất cả nhân viên</option><option value="__none" '+(partnerSale==="__none"?"selected":"")+'>Chưa gán nhân viên</option>'+salesStaffList().map(s=>'<option value="'+s.id+'" '+(partnerSale===s.id?"selected":"")+'>NV: '+esc(s.name)+'</option>').join("")+'</select></div>'+
+ '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mã</th><th>Tên khách hàng</th><th>Loại</th><th>Điện thoại</th><th>Địa chỉ</th><th>NV phụ trách</th><th class="num">Phải thu (khách nợ)</th><th class="num">Phải trả (nợ NCC)</th><th></th></tr></thead><tbody>'+
+ (pg.pageRows.map(p=>{const d=partnerDebt(p.id);return "<tr><td><b>"+esc(p.code)+"</b></td><td>"+esc(p.name)+"</td><td>"+(p.type==="customer"?"Khách hàng":p.type==="supplier"?"Nhà cung cấp":"Cả hai")+"</td><td>"+esc(p.phone)+"</td><td>"+esc(p.address)+"</td><td>"+(p.salespersonName?"<b>"+esc(p.salespersonName)+"</b>":'<span style="color:var(--muted)">Chưa gán</span>')+'</td><td class="num">'+(d.receivable>0?'<b style="color:#dc2626">'+fmtMoney(d.receivable)+"</b>":fmtMoney(Math.max(0,d.receivable)))+'</td><td class="num">'+fmtMoney(Math.max(0,d.payable))+'</td><td><div class="row-actions"><button class="btn sm" onclick="openDebtDetail(\''+p.id+'\',\''+(p.type==="supplier"?"payable":"receivable")+'\')">Công nợ</button><button class="abtn" onclick="partnerForm(\''+p.id+'\')">'+PEN+'</button><button class="abtn red" onclick="deletePartner(\''+p.id+"')\">"+TRASH+"</button></div></td></tr>"}).join("")||'<tr><td colspan="9"><div class="empty">Chưa có khách hàng nào. Khách mới cũng được tạo tự động khi gõ tên trong form đơn hàng.</div></td></tr>')+
  "</tbody></table></div>"+pagerHTML("partner",pg,"partnerPage")+"</div></div>";
  $("#ptSearch").addEventListener("input",e=>{partnerQ=e.target.value;setPage("partner",1);const v=e.target.value,pos=e.target.selectionStart;render();const s=$("#ptSearch");s.focus();s.setSelectionRange(pos,pos)});
- $("#ptType").addEventListener("change",e=>{partnerType=e.target.value;setPage("partner",1);render()})}
+ $("#ptType").addEventListener("change",e=>{partnerType=e.target.value;setPage("partner",1);render()});
+ const _pts=$("#ptSale");if(_pts)_pts.addEventListener("change",e=>{partnerSale=e.target.value;setPage("partner",1);render()})}
 function partnerPage(p){setPage("partner",p);render()}
 function partnerForm(id){const p=id?partnerById(id):null;
  openModal(mHead(p?"Sửa khách hàng":"Thêm khách hàng")+'<form id="ptForm"><div class="mbody"><div class="fgrid">'+
@@ -801,10 +803,11 @@ function partnerForm(id){const p=id?partnerById(id):null;
  '<div class="field"><label>Email</label><input id="ptf-email" value="'+esc(p?p.email:"")+'"></div>'+
  '<div class="field"><label>Mã số thuế</label><input id="ptf-tax" value="'+esc(p?p.tax:"")+'"></div>'+
  '<div class="field"><label>Địa chỉ</label><input id="ptf-addr" value="'+esc(p?p.address:"")+'"></div>'+
+ '<div class="field"><label>Nhân viên bán hàng phụ trách</label><select id="ptf-sale">'+saleOptionsHTML(p?p.salespersonId||"":"")+'</select></div>'+
  '<div class="field full"><label>Ghi chú</label><input id="ptf-note" value="'+esc(p?p.note:"")+'"></div>'+
  '</div></div><div class="mfoot"><button type="button" class="btn" onclick="closeModal()">Hủy</button><button class="btn primary" type="submit">Lưu</button></div></form>');
  $("#ptForm").addEventListener("submit",e=>{e.preventDefault();const type=$("#ptf-type").value;
-  const d={type,name:$("#ptf-name").value.trim(),phone:$("#ptf-phone").value.trim(),email:$("#ptf-email").value.trim(),tax:$("#ptf-tax").value.trim(),address:$("#ptf-addr").value.trim(),note:$("#ptf-note").value.trim()};
+  const d={type,name:$("#ptf-name").value.trim(),phone:$("#ptf-phone").value.trim(),email:$("#ptf-email").value.trim(),tax:$("#ptf-tax").value.trim(),address:$("#ptf-addr").value.trim(),note:$("#ptf-note").value.trim(),salespersonId:($("#ptf-sale")?$("#ptf-sale").value:""),salespersonName:($("#ptf-sale")&&$("#ptf-sale").value?(saleById($("#ptf-sale").value)||{}).name||"":"")};
   if(!d.name){toast("Nhập tên khách hàng.",true);return}
   if(p){Object.assign(p,d);logAct("Sửa khách hàng",p.code+" — "+d.name)}
   else{const code=type==="supplier"?nextCode("NCC"):nextCode("KH");DB.partners.push(Object.assign({id:uid(),code},d));logAct("Thêm khách hàng",code+" — "+d.name)}
@@ -1488,7 +1491,7 @@ function docForm(kind,editId,fromQuoteId){const d=editId?DB.docs.find(x=>x.id===
     formLines=q.lines.map(l=>Object.assign({},l,{name:prodById(l.productId)?.name||""}));renderLineRows("sales");$("#docDiscount").addEventListener("input",updateFormTotal);updateFormTotal()}
    else docQuoteSource=null});
   $("#viewQuoteBtn").addEventListener("click",()=>{if(docQuoteSource)quoteQuickView(docQuoteSource)})}
- $("#docForm").addEventListener("submit",e=>{e.preventDefault();saveDocForm(kind,d,false)});
+ $("#docForm").addEventListener("submit",e=>{e.preventDefault();saveDocForm(kind,d,false)});wirePartnerSale();
  const sai=$("#saveAndInvoiceBtn");if(sai)sai.addEventListener("click",()=>saveDocForm(kind,d,true))}
 function quoteQuickView(id){const q=DB.docs.find(x=>x.id===id);if(!q)return;
  openModal(mHead("Báo giá "+q.code)+'<div class="mbody"><div class="kv"><div><div class="k">Khách hàng</div><div class="v">'+esc(partnerById(q.partnerId)?.name||"Khách lẻ")+'</div></div><div><div class="k">Ngày</div><div class="v">'+fmtDate(q.date)+'</div></div><div><div class="k">Hiệu lực đến</div><div class="v">'+fmtDate(q.validUntil)+'</div></div><div><div class="k">Trạng thái</div><div class="v">'+docBadge(q)+"</div></div></div>"+
@@ -1837,9 +1840,12 @@ function ssGroups(){const docs=ssDocs();const groups={};
   const g=groups[k]||(groups[k]={id:k,name:k==="__none"?"Chưa gán nhân viên":(saleNameOf(d)||"Nhân viên đã xóa"),n:0,total:0,paid:0});
   const t=docTotal(d);g.n++;g.total+=t;g.paid+=Math.min(t,docPaid(d))});
  const staff=salesStaffList();
- const rows=staff.map(s=>Object.assign({},groups[s.id]||{id:s.id,name:s.name,n:0,total:0,paid:0},{staff:s}));
+ const custCount={};let custNone=0;
+ DB.partners.forEach(pt=>{if(pt.type==="supplier")return;
+  if(pt.salespersonId)custCount[pt.salespersonId]=(custCount[pt.salespersonId]||0)+1;else custNone++});
+ const rows=staff.map(s=>Object.assign({},groups[s.id]||{id:s.id,name:s.name,n:0,total:0,paid:0},{staff:s,cust:custCount[s.id]||0}));
  Object.keys(groups).forEach(k=>{if(k!=="__none"&&!staff.some(s=>String(s.id)===String(k)))rows.push(Object.assign({},groups[k],{staff:null}))});
- if(groups["__none"])rows.push(Object.assign({},groups["__none"],{staff:null}));
+ if(groups["__none"])rows.push(Object.assign({},groups["__none"],{staff:null,cust:custNone}));
  rows.sort((a,b)=>b.total-a.total);
  return{docs,rows}}
 function ssPerLabel(){return ssMonth==="all"?"toàn thời gian":"tháng "+ssMonth.slice(5)+"/"+ssMonth.slice(0,4)}
@@ -1861,17 +1867,25 @@ function vSalesStaff(r){if(!ssMonth)ssMonth=todayStr().slice(0,7);
  +'<div class="toolbar"><label style="font-size:12.5px">Tháng <input type="month" id="ssMonthInp" value="'+(ssMonth==="all"?"":ssMonth)+'" style="width:auto"></label>'
  +'<button class="btn sm'+(ssMonth==="all"?" primary":"")+'" onclick="ssMonth=\'all\';render()">Tất cả thời gian</button>'
  +'<span style="font-size:12.5px;color:var(--muted)">Bấm vào 1 dòng để xem các đơn của nhân viên đó. Cuối tháng chọn đúng tháng rồi xuất Excel để tính lương.</span></div>'
- +'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nhân viên</th><th class="num">Số đơn</th><th class="num">Giá trị đơn</th><th class="num">Đã thu</th><th class="num">Còn lại</th><th class="num">% hoa hồng</th><th class="num">Hoa hồng dự tính</th></tr></thead><tbody>'
+ +'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Nhân viên</th><th class="num">Số đơn</th><th class="num">KH phụ trách</th><th class="num">Giá trị đơn</th><th class="num">Đã thu</th><th class="num">Còn lại</th><th class="num">% hoa hồng</th><th class="num">Hoa hồng dự tính</th></tr></thead><tbody>'
  +(rows.map(g=>{const comm=g.staff?Number(g.staff.commission)||0:0;const hh=g.paid*comm/100;
-   return '<tr onclick="ssPick(\''+g.id+'\')" style="cursor:pointer'+(ssSel===g.id?";background:rgba(37,99,235,.08)":"")+'"><td><b>'+esc(g.name)+"</b>"+(g.staff&&g.staff.active===false?' <span class="badge b-gray">đã ngừng</span>':"")+(g.id==="__none"?' <span class="badge b-amber">chưa gán</span>':"")+'</td><td class="num">'+g.n+'</td><td class="num"><b>'+fmtMoney(g.total)+'</b></td><td class="num">'+fmtMoney(g.paid)+'</td><td class="num">'+fmtMoney(Math.max(0,g.total-g.paid))+'</td><td class="num">'+(comm?fmtN(comm)+"%":"—")+'</td><td class="num">'+(comm?"<b>"+fmtMoney(hh)+"</b>":"—")+"</td></tr>"}).join("")
- ||'<tr><td colspan="7"><div class="empty">Chưa có nhân viên bán hàng nào — bấm "+ Thêm nhân viên" để thêm, rồi khi tạo đơn chọn tên nhân viên bán đơn đó.</div></td></tr>')
+   return '<tr onclick="ssPick(\''+g.id+'\')" style="cursor:pointer'+(ssSel===g.id?";background:rgba(37,99,235,.08)":"")+'"><td><b>'+esc(g.name)+"</b>"+(g.staff&&g.staff.active===false?' <span class="badge b-gray">đã ngừng</span>':"")+(g.id==="__none"?' <span class="badge b-amber">chưa gán</span>':"")+'</td><td class="num">'+g.n+'</td><td class="num">'+(g.cust||0)+'</td><td class="num"><b>'+fmtMoney(g.total)+'</b></td><td class="num">'+fmtMoney(g.paid)+'</td><td class="num">'+fmtMoney(Math.max(0,g.total-g.paid))+'</td><td class="num">'+(comm?fmtN(comm)+"%":"—")+'</td><td class="num">'+(comm?"<b>"+fmtMoney(hh)+"</b>":"—")+"</td></tr>"}).join("")
+ ||'<tr><td colspan="8"><div class="empty">Chưa có nhân viên bán hàng nào — bấm "+ Thêm nhân viên" để thêm, rồi khi tạo đơn chọn tên nhân viên bán đơn đó.</div></td></tr>')
  +'</tbody></table></div>'
  +'<div style="font-size:12.5px;color:var(--muted);margin-top:8px">Doanh số tính theo <b>đơn hàng</b> trong kỳ (không tính báo giá, không tính đơn đã hủy). <b>Hoa hồng dự tính</b> = tiền đã thu × % hoa hồng của nhân viên — để % = 0 nếu trả lương cứng.</div>'
  +(ssSel?'<div class="section-title">Đơn của '+esc(detailName)+" ("+ssPerLabel()+") — "+detailDocs.length+' đơn</div>'
    +'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Số HĐ</th><th>Ngày</th><th>Khách hàng</th><th class="num">Tổng tiền</th><th class="num">Đã thu</th><th class="num">Còn lại</th><th>Trạng thái</th></tr></thead><tbody>'
    +detailDocs.map(d=>{const t=docTotal(d),p=Math.min(t,docPaid(d));
      return '<tr><td><a href="javascript:void(0)" onclick="docDetail(\''+d.id+'\')"><b>'+esc(d.code)+"</b></a></td><td>"+fmtDate(d.date)+"</td><td>"+esc(partnerById(d.partnerId)?.name||"Khách lẻ")+'</td><td class="num">'+fmtMoney(t)+'</td><td class="num">'+fmtMoney(p)+'</td><td class="num">'+fmtMoney(Math.max(0,t-p))+"</td><td>"+docBadge(d)+"</td></tr>"}).join("")
-   +"</tbody></table></div>":"")
+   +"</tbody></table></div>"
+   +(ssSel!=="__none"?(()=>{const custs=DB.partners.filter(pt=>String(pt.salespersonId)===String(ssSel));
+     return '<div class="section-title">Khách hàng của '+esc(detailName)+" — "+custs.length+' khách</div>'
+     +(custs.length?'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Mã</th><th>Khách hàng</th><th>Điện thoại</th><th class="num">Khách đang nợ</th><th></th></tr></thead><tbody>'
+       +custs.map(pt=>{const dd=partnerDebt(pt.id);
+         return "<tr><td><b>"+esc(pt.code)+"</b></td><td>"+esc(pt.name)+"</td><td>"+esc(pt.phone||"—")+'</td><td class="num">'+(dd.receivable>0?'<b style="color:#dc2626">'+fmtMoney(dd.receivable)+"</b>":fmtMoney(Math.max(0,dd.receivable)))+"</td><td><button class=\"btn sm\" onclick=\"partnerForm('"+pt.id+"')\">Sửa</button></td></tr>"}).join("")
+       +"</tbody></table></div>"
+       :'<div style="font-size:12.5px;color:var(--muted)">Chưa có khách nào gán cho nhân viên này — vào mục Khách hàng, bấm sửa khách rồi chọn nhân viên phụ trách.</div>')})():"")
+   :"")
  +"</div></div>"
  +'<div class="card" style="margin-top:14px"><div class="chead">Danh sách nhân viên bán hàng <span class="badge b-gray">'+salesStaffList().length+'</span></div><div class="cbody">'
  +'<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Tên nhân viên</th><th>Điện thoại</th><th class="num">% hoa hồng</th><th>Trạng thái</th><th></th></tr></thead><tbody>'
@@ -1879,6 +1893,10 @@ function vSalesStaff(r){if(!ssMonth)ssMonth=todayStr().slice(0,7);
  ||'<tr><td colspan="5"><div class="empty">Chưa có nhân viên nào.</div></td></tr>')
  +"</tbody></table></div></div></div>";
  const mi=$("#ssMonthInp");if(mi)mi.addEventListener("change",()=>{if(mi.value){ssMonth=mi.value;render()}})}
+function wirePartnerSale(){const pin=$("#docf-partner");if(!pin||pin._saleWired)return;pin._saleWired=true;
+ pin.addEventListener("combo-picked",()=>{const p=partnerById(pin.dataset.pick);const sel=$("#docf-sale");
+  if(p&&p.salespersonId&&sel&&sel.value!==p.salespersonId){sel.value=p.salespersonId;
+   toast("Khách thuộc nhân viên "+(p.salespersonName||"")+" — đã chọn sẵn vào đơn.")}})}
 function ssPick(k){ssSel=ssSel===k?null:k;render()}
 function saleStaffForm(id){const s=id?saleById(id):null;
  openModal(mHead(s?"Sửa nhân viên bán hàng":"Thêm nhân viên bán hàng")+'<form id="saleStaffForm"><div class="mbody"><div class="fgrid">'
@@ -1893,6 +1911,7 @@ function saleStaffForm(id){const s=id?saleById(id):null;
   if(dup){toast("Đã có nhân viên tên này.",true);return}
   if(s){s.name=name;s.phone=$("#ssf-phone").value.trim();s.commission=Number($("#ssf-comm").value)||0;s.updatedAt=new Date().toISOString();
    DB.docs.forEach(d=>{if(String(d.salespersonId)===String(s.id))d.salespersonName=name});
+   DB.partners.forEach(pt=>{if(String(pt.salespersonId)===String(s.id))pt.salespersonName=name});
    logAct("Sửa nhân viên bán hàng",name)}
   else{const ns={id:"nv"+uid(),name,phone:$("#ssf-phone").value.trim(),commission:Number($("#ssf-comm").value)||0,active:true,updatedAt:new Date().toISOString()};
    salesStaffList().push(ns);logAct("Thêm nhân viên bán hàng",name)}
@@ -1902,7 +1921,8 @@ function saleStaffToggle(id){const s=saleById(id);if(!s)return;
  toast(s.active?"Đã kích hoạt lại "+s.name:"Đã ngừng "+s.name+" — không hiện trong ô chọn ở đơn nữa, doanh số cũ vẫn giữ")}
 function saleStaffDelete(id){const s=saleById(id);if(!s)return;
  const n=DB.docs.filter(d=>String(d.salespersonId)===String(id)).length;
- if(n){toast(s.name+" đã có "+n+" đơn — không xóa được, bấm Ngừng để ẩn khỏi ô chọn ở đơn.",true);return}
+ const nc=DB.partners.filter(pt=>String(pt.salespersonId)===String(id)).length;
+ if(n||nc){toast(s.name+" đã có "+n+" đơn và đang phụ trách "+nc+" khách — không xóa được, bấm Ngừng để ẩn khỏi ô chọn ở đơn.",true);return}
  askConfirm("Xóa nhân viên bán hàng","Xóa "+s.name+" khỏi danh sách nhân viên?",()=>{
   tomb(id);DB.salesStaff=salesStaffList().filter(x=>String(x.id)!==String(id));
   logAct("Xóa nhân viên bán hàng",s.name);save();render();toast("Đã xóa "+s.name)})}
@@ -2293,9 +2313,11 @@ function saveNewCustInline(){
  const pin=$("#docf-partner");
  const found=DB.partners.find(p=>p.type!=="supplier"&&fold(p.name)===fold(name));
  if(found){if(pin){pin.value=found.name;pin.dataset.pick=found.id}
+  const _fs=$("#docf-sale");if(found.salespersonId&&_fs)_fs.value=found.salespersonId;
   const w=$("#newCustWrap");if(w)w.hidden=true;const b=$("#addCustBtn");if(b)b.style.display="";
   toast("Khách này đã có trong danh sách — đã chọn sẵn vào đơn.");return}
- const np={id:uid(),code:nextCode("KH"),name,type:"customer",phone,email:"",address:addr,tax:"",note};
+ const _selEl=$("#docf-sale");const _selStaff=_selEl&&_selEl.value?saleById(_selEl.value):null;
+ const np={id:uid(),code:nextCode("KH"),name,type:"customer",phone,email:"",address:addr,tax:"",note,salespersonId:_selStaff?_selStaff.id:"",salespersonName:_selStaff?_selStaff.name:""};
  DB.partners.push(np);logAct("Thêm khách hàng",np.code+" — "+name+" (thêm ngay trong form lập đơn)");save();
  if(pin){pin.value=name;pin.dataset.pick=np.id}
  const w=$("#newCustWrap");if(w)w.hidden=true;const b=$("#addCustBtn");if(b)b.style.display="";
@@ -2799,7 +2821,7 @@ function vCreateOrder(r){docQuoteSource=null;formDocEditId=null;formLines=[{prod
   const vb=document.getElementById("viewQuoteBtn");if(vb)vb.addEventListener("click",()=>{if(docQuoteSource)quoteQuickView(docQuoteSource)})}
  const form=document.getElementById("docForm");
  form.addEventListener("submit",e=>{e.preventDefault();saveDocForm("order",null,false)});
- coMobileSetup();
+ coMobileSetup();wirePartnerSale();
  const sai=document.getElementById("saveAndInvoiceBtn");if(sai)sai.addEventListener("click",()=>saveDocForm("order",null,true))}
 
 </script>
