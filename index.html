@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow">
 <!-- APP-BUILD: moi lan day ban moi PHAI doi ma duoi day, co che tu bao ban moi so sanh ma nay -->
-<meta name="app-build" content="2026.12.30-03">
+<meta name="app-build" content="2026.12.30-04">
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Quản Lý Bán Hàng — Bao Bì & Đồ Dùng 1 Lần</title>
@@ -495,7 +495,8 @@ const SEED_DEBTS_NCC_20261130=[["ncc30110001",-1543220],["ncc30110028",2225000],
 function mergeSeedDebtsNcc(){if(!DB||DB.debtsSeededNcc==="congno-ncc-2026-11-30")return;DB.debtsSeededNcc="congno-ncc-2026-11-30";if(!Array.isArray(DB.debtAdjustments))DB.debtAdjustments=[];SEED_DEBTS_NCC_20261130.forEach((a,ix)=>{DB.debtAdjustments.push({id:"dcb-open-"+a[0],code:"DC"+String(82+ix).padStart(5,"0"),partnerId:a[0],side:"payable",delta:a[1],date:"2026-11-30",at:"2026-11-30T10:56:00.000Z",note:"Nợ đầu kỳ — theo báo cáo công nợ phải trả nhà cung cấp 30/11/2026"})});if(!DB.seq)DB.seq={};DB.seq.DC=Math.max(DB.seq.DC||0,81+SEED_DEBTS_NCC_20261130.length);try{logAct("Nạp công nợ đầu kỳ","Nạp công nợ phải trả của "+SEED_DEBTS_NCC_20261130.length+" nhà cung cấp theo báo cáo 30/11/2026")}catch(e){}save()}
 function mergeSeedPartners(){if(!DB||DB.partnersSeeded==="sapo148-ncc43-2026-11-30")return;DB.partnersSeeded="sapo148-ncc43-2026-11-30";if(!Array.isArray(DB.partners))DB.partners=[];const byCode={};DB.partners.forEach(p=>{byCode[String(p.code)]=p});let added=0,filled=0;SEED_PARTNERS_SAPO.forEach(sp=>{const ex=byCode[sp.code];if(!ex){DB.partners.push(Object.assign({},sp));added++}else if(sp.phone&&!ex.phone){ex.phone=sp.phone;filled++}});if(added>0||filled>0){try{logAct("Nạp danh sách khách hàng","Nạp "+added+" khách hàng từ file Sapo, bổ sung SĐT cho "+filled+" khách đã có")}catch(e){}}save()}
 function allProducts(){const base=PRODUCTS.map(p=>DB.productEdits[p.id]?Object.assign({},p,DB.productEdits[p.id]):p);return base.concat(DB.extraProducts)}
-function prodById(id){return allProducts().find(p=>String(p.id)===String(id))}
+let _prodIdx=null;
+function prodById(id){if(!_prodIdx){_prodIdx=new Map();allProducts().forEach(p=>{const k=String(p.id);if(!_prodIdx.has(k))_prodIdx.set(k,p)})}return _prodIdx.get(String(id))}
 /* Phân nhóm 2 cấp: nhóm lớn (big) = "Bao bì" / "Đồ dùng 1 lần"; nhóm nhỏ (cat) = nhà cung cấp.
    Sản phẩm cũ chưa có trường big thì suy ra từ cat để không vỡ dữ liệu đã lưu. */
 const BIG_GROUPS=["Bao bì","Đồ dùng 1 lần"];
@@ -503,14 +504,15 @@ function pBig(p){if(!p)return "Bao bì";if(p.big&&BIG_GROUPS.indexOf(p.big)>=0)r
 function pSub(p){if(!p)return "Chưa phân loại";if(p.big)return p.cat||"Chưa phân loại";if(p.cat==="Bao bì"||p.cat==="Đồ dùng 1 lần")return "Chưa phân loại";return p.cat||"Chưa phân loại"}
 function subGroupsOf(big){const s=new Set();allProducts().forEach(p=>{if(!big||pBig(p)===big)s.add(pSub(p))});return Array.from(s).sort((a,b)=>a.localeCompare(b,"vi"))}
 function whById(id){return DB.warehouses.find(w=>w.id===id)}
-function partnerById(id){return DB.partners.find(p=>p.id===id)}
+let _partnerIdx=null;
+function partnerById(id){if(!_partnerIdx){_partnerIdx=new Map();DB.partners.forEach(p=>{if(!_partnerIdx.has(p.id))_partnerIdx.set(p.id,p)})}return _partnerIdx.get(id)}
 function logAct(action,detail){DB.logs.unshift({id:uid(),at:new Date().toISOString(),user:SESSION?SESSION.name:"",action,detail});if(DB.logs.length>600)DB.logs.length=600}
 function machineTag(){try{let t=localStorage.getItem("ql_ban_hang_baobi_mtag");if(!t||t.length<2){const cs="ABCDEFGHJKMNPQRSTUVWXYZ23456789";t="";while(t.length<2)t+=cs[Math.floor(Math.random()*cs.length)];localStorage.setItem("ql_ban_hang_baobi_mtag",t)}return t}catch(e){return"XX"}}
 function nextCode(kind){DB.seq[kind]=(DB.seq[kind]||0)+1;return kind+String(DB.seq[kind]).padStart(5,"0")+machineTag()}
 function tomb(id){if(!id)return;if(!Array.isArray(DB.tombstones))DB.tombstones=[];if(!DB.tombstoneAt||typeof DB.tombstoneAt!=="object")DB.tombstoneAt={};if(!DB.tombstones.includes(id))DB.tombstones.push(id);DB.tombstoneAt[id]=new Date().toISOString();pruneTombs()}
 function pruneTombs(){if(!Array.isArray(DB.tombstones))return;const at=DB.tombstoneAt||{};const cut=Date.now()-180*864e5;DB.tombstones=DB.tombstones.filter(id=>{const t=at[id]?Date.parse(at[id]):NaN;return isNaN(t)||t>=cut});if(DB.tombstones.length>10000)DB.tombstones=DB.tombstones.slice(-10000);Object.keys(at).forEach(k=>{if(!DB.tombstones.includes(k))delete at[k]})}
 /* stock derived from approved vouchers */
-let _smCache=null;function invalidateStock(){_smCache=null}
+let _smCache=null;function invalidateStock(){_smCache=null;_prodIdx=null;_partnerIdx=null;_linkedTxCache=null}
 function stockMap(){if(_smCache)return _smCache;const m={};DB.txs.forEach(t=>{if(t.status!=="approved")return;
  t.lines.forEach(l=>{const q=Number(l.qty)||0;
   if(t.type==="import"||t.type==="return"){const k=t.warehouseId+"|"+l.productId;m[k]=(m[k]||0)+q}
@@ -523,7 +525,11 @@ function stockOf(whId,pid){return stockMap()[whId+"|"+pid]||0}
 function txTotal(t){return t.lines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0)}
 function docTotal(d){return d.lines.reduce((s,l)=>s+(Number(l.qty)||0)*(Number(l.price)||0),0)-(Number(d.discount)||0)}
 /* debts from approved vouchers + payments */
-function linkedTxIdSet(){const st=new Set();DB.docs.forEach(dc=>{if(dc.kind!=="order")return;(dc.exportTxIds||[]).forEach(x=>st.add(x));if(dc.exportTxId)st.add(dc.exportTxId)});DB.txs.forEach(t=>{if(t.docId&&DB.docs.some(dc=>dc.id===t.docId&&dc.kind==="order"))st.add(t.id)});return st}
+let _linkedTxCache=null;
+function linkedTxIdSet(){if(_linkedTxCache)return _linkedTxCache;const st=new Set();const orderIds=new Set();
+ DB.docs.forEach(dc=>{if(dc.kind!=="order")return;orderIds.add(dc.id);(dc.exportTxIds||[]).forEach(x=>st.add(x));if(dc.exportTxId)st.add(dc.exportTxId)});
+ DB.txs.forEach(t=>{if(t.docId&&orderIds.has(t.docId))st.add(t.id)});
+ _linkedTxCache=st;return st}
 function invoiceHasActiveOrder(inv){let cur=inv,guard=0;while(cur&&cur.sourceId&&guard<10){cur=DB.docs.find(x=>x.id===cur.sourceId);if(!cur)break;if(cur.kind==="order"&&["confirmed","fulfilled"].includes(cur.status))return true;guard++}return false}
 function partnerDebt(pid){let receivable=0,payable=0;const linked=linkedTxIdSet();
  DB.txs.forEach(t=>{if(t.status!=="approved"||t.partnerId!==pid)return;const tot=txTotal(t),paid=Number(t.paidAmount)||0;
